@@ -1,0 +1,79 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Assistance Dean Dashboard | FacultyOS{% endblock %}
+{% block header_title %}Assistance Dean Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Semester End Notification -->
+    {% if is_almost_ended %}
+    <div class="glass p-6 rounded-3xl border border-amber-200 bg-amber-50/10 shadow-lg flex items-center justify-between gap-4 mb-8">
+        <div class="flex items-center gap-4 text-amber-700">
+            <span class="material-symbols-outlined text-4xl animate-pulse">notification_important</span>
+            <div>
+                <h4 class="font-black text-lg">Semester Alert</h4>
+                <p class="text-sm opacity-80">The current semester is nearing its scheduled end ({{ sys_config.academic_year }}).</p>
+            </div>
+        </div>
+        <a href="{% url 'academic_config' %}" class="bg-amber-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg hover:bg-amber-700 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined">settings_suggest</span>
+            Review Config
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Welcome Header -->
+    <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-amber-600 to-amber-500 p-8 md:p-12 text-white shadow-2xl">
+        <div class="relative z-10">
+            <h2 class="text-3xl md:text-4xl font-bold mb-2">Assistance Dean's Hub</h2>
+            <p class="text-amber-100 text-lg opacity-90">Overseeing academic operations and staff {{ user.get_full_name|default:user.username }}.</p>
+        </div>
+        <!-- Decorative shapes -->
+        <div class="absolute -top-12 -right-12 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl">groups</span>
+            </div>
+            <div>
+                <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Teachers</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white">{{ stats.staff_count|default:"0" }}</h3>
+            </div>
+        </div>
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl">school</span>
+            </div>
+            <div>
+                <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Student Registry</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white">Active</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Section -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl">
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-8">Administrative Actions</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <a href="#" class="p-6 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-amber-400 transition-all group bg-slate-50/50 dark:bg-slate-900/50">
+                <span class="material-symbols-outlined text-4xl text-amber-500 mb-4">manage_accounts</span>
+                <h4 class="font-bold text-slate-900 dark:text-white">Coordinate Staff</h4>
+                <p class="text-sm text-slate-500 mt-2">Oversee teacher schedules and assignments.</p>
+            </a>
+            <a href="#" class="p-6 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-amber-400 transition-all group bg-slate-50/50 dark:bg-slate-900/50">
+                <span class="material-symbols-outlined text-4xl text-amber-500 mb-4">analytics</span>
+                <h4 class="font-bold text-slate-900 dark:text-white">Academic Reports</h4>
+                <p class="text-sm text-slate-500 mt-2">Generate faculty performance insights.</p>
+            </a>
+            <a href="#" class="p-6 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-amber-400 transition-all group bg-slate-50/50 dark:bg-slate-900/50">
+                <span class="material-symbols-outlined text-4xl text-amber-500 mb-4">calendar_today</span>
+                <h4 class="font-bold text-slate-900 dark:text-white">Exam Schedules</h4>
+                <p class="text-sm text-slate-500 mt-2">Manage upcoming examination periods.</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

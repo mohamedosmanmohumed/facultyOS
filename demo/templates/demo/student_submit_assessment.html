@@ -1,0 +1,194 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Submit Assessment | FacultyOS{% endblock %}
+{% block header_title %}Submit My Work{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto pb-12">
+    <div class="glass p-5 md:p-10 rounded-[2rem] md:rounded-[3rem] border border-white/20 shadow-2xl space-y-6 md:space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <!-- Assessment Info Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-6 md:pb-10">
+            <div>
+                <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase mb-2 inline-block">
+                    Submission For
+                </span>
+                <h2 class="text-2xl md:text-4xl font-black text-slate-900 dark:text-white leading-tight">{{ assessment.name }}</h2>
+                <p class="text-slate-500 font-bold mt-1 text-sm md:text-base">{{ assessment.course.name }} • Max Marks: {{ assessment.max_marks }}</p>
+            </div>
+            {% if assessment.due_date %}
+            <div class="text-left md:text-right w-full md:w-auto">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Due Date</p>
+                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-900 rounded-2xl font-black text-slate-700 dark:text-slate-200 text-sm inline-flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">schedule</span>
+                    {{ assessment.due_date|date:"M d, Y H:i" }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Rejection Feedback (If applicable) -->
+        {% if rejected_submission %}
+        <div class="p-6 bg-rose-50 dark:bg-rose-500/5 border border-rose-200 dark:border-rose-500/20 rounded-3xl">
+            <div class="flex items-center gap-3 mb-2 text-rose-600 dark:text-rose-400">
+                <span class="material-symbols-outlined">info</span>
+                <p class="text-sm font-black uppercase tracking-widest">Previous Submission Rejected</p>
+            </div>
+            <p class="text-slate-600 dark:text-slate-400 font-bold italic">"{{ rejected_submission.rejection_comment|default:"No comment provided." }}"</p>
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data" class="space-y-6 md:space-y-10">
+            {% csrf_token %}
+
+            <!-- Group Members Section (If applicable) -->
+            {% if assessment.is_group %}
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="material-symbols-outlined text-amber-500">groups</span>
+                        Group Members
+                    </h3>
+                    <p class="text-[10px] font-black text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full uppercase tracking-tight">One submission per group</p>
+                </div>
+                
+                <div id="membersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="flex items-center gap-3 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 transition-all">
+                        <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-black text-xs shadow-lg shadow-primary/20">ME</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-black text-slate-900 dark:text-white truncate">{{ user.get_full_name }}</p>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{{ user.student_profile.student_id }}</p>
+                        </div>
+                    </div>
+                    
+                    {% for member in prev_members %}
+                    <div id="memberContainer_prev_{{ forloop.counter }}" class="flex items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 animate-in slide-in-from-left-4 duration-300">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-xs text-slate-400 shadow-sm">{{ member.user.username|slice:":1"|upper }}</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-black text-slate-900 dark:text-white truncate">{{ member.user.get_full_name }}</p>
+                            <p class="text-[10px] font-black text-primary uppercase tracking-tighter">{{ member.student_id }}</p>
+                            <input type="hidden" name="member_ids" value="{{ member.student_id }}">
+                        </div>
+                        <button type="button" onclick="this.parentElement.remove()" class="text-rose-400 hover:text-rose-600">
+                            <span class="material-symbols-outlined text-[20px]">cancel</span>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="button" onclick="addMemberInput()" class="w-full py-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 font-black hover:border-primary hover:text-primary transition-all flex items-center justify-center gap-2 text-sm">
+                    <span class="material-symbols-outlined">person_add</span>
+                    Add Group Partner
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- Upload Section -->
+            <div class="space-y-6">
+                <div class="space-y-3">
+                    <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Work Files (Upload all parts)</label>
+                    <div class="relative group">
+                        <input type="file" name="files" id="fileUpload" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onchange="updateFileName(this)" multiple>
+                        <div class="p-10 md:p-16 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl text-center group-hover:border-primary transition-all bg-slate-50/50 dark:bg-slate-900/30 group-hover:bg-primary/5">
+                            <div class="w-16 h-16 bg-white dark:bg-slate-800 rounded-2xl shadow-xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="material-symbols-outlined text-3xl text-slate-300 group-hover:text-primary transition-colors">upload_file</span>
+                            </div>
+                            <p id="fileNameDisplay" class="text-sm font-black text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white">Click to upload files</p>
+                            <p class="text-[10px] text-slate-400 mt-2 uppercase font-black tracking-tight">PDF, DOCX, PPTX, ZIP • Multiple allowed</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Additional Notes / Answer</label>
+                    <textarea name="text_content" rows="5" class="block w-full px-6 py-5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-3xl outline-none focus:ring-4 focus:ring-primary/10 transition-all font-bold text-slate-700 dark:text-slate-200" placeholder="Type any notes for the teacher..."></textarea>
+                </div>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row gap-4 pt-4">
+                <a href="{% url 'my_assessments' %}" class="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 py-5 rounded-[1.5rem] font-black text-sm text-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+                    Discard
+                </a>
+                <button type="submit" class="flex-[1.5] bg-primary text-white py-5 rounded-[1.5rem] font-black text-sm shadow-xl shadow-primary/30 hover:bg-black transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">send</span>
+                    Submit My Work
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Scripts for Group Member Management -->
+<script>
+function updateFileName(input) {
+    const display = document.getElementById('fileNameDisplay');
+    if (input.files && input.files.length > 0) {
+        if (input.files.length === 1) {
+            display.innerText = input.files[0].name;
+        } else {
+            display.innerText = `${input.files.length} files selected`;
+        }
+        display.classList.add('text-primary');
+    } else {
+        display.innerText = "Drag & drop or click to upload";
+        display.classList.remove('text-primary');
+    }
+}
+
+let memberCount = 0;
+function addMemberInput() {
+    memberCount++;
+    const list = document.getElementById('membersList');
+    const div = document.createElement('div');
+    div.id = `memberContainer_${memberCount}`;
+    div.className = "flex items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 animate-in slide-in-from-left-4 duration-300";
+    
+    div.innerHTML = `
+        <div class="flex-1">
+            <div class="relative">
+                <input type="text" name="member_ids" placeholder="Enter Partner Student ID" 
+                    class="block w-full px-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border-none rounded-xl focus:ring-2 focus:ring-primary/20 outline-none"
+                    onkeyup="lookupMember(this, ${memberCount})">
+                <div id="nameDisplay_${memberCount}" class="mt-1 text-[10px] font-bold text-primary px-2 min-h-[14px]"></div>
+            </div>
+        </div>
+        <button type="button" onclick="removeMember(${memberCount})" class="text-rose-400 hover:text-rose-600">
+            <span class="material-symbols-outlined text-[20px]">cancel</span>
+        </button>
+    `;
+    list.appendChild(div);
+}
+
+function removeMember(id) {
+    const el = document.getElementById(`memberContainer_${id}`);
+    el.remove();
+}
+
+let lookupTimer;
+function lookupMember(input, idx) {
+    const display = document.getElementById(`nameDisplay_${idx}`);
+    const studentId = input.value.trim();
+    
+    display.innerText = "";
+    clearTimeout(lookupTimer);
+    
+    if (studentId.length < 3) return;
+    
+    lookupTimer = setTimeout(() => {
+        fetch(`{% url 'search_student_ajax' %}?student_id=${studentId}&assessment_id={{ assessment.id }}`)
+            .then(res => res.json())
+            .then(data => {
+                const display = document.getElementById(`nameDisplay_${idx}`);
+                if (data.success) {
+                    display.innerText = `✓ Found: ${data.name}`;
+                    display.classList.remove('text-rose-500');
+                    display.classList.add('text-emerald-500');
+                } else {
+                    display.innerText = data.message || "✕ Student not found or from another class";
+                    display.classList.remove('text-emerald-500');
+                    display.classList.add('text-rose-500');
+                }
+            });
+    }, 500);
+}
+</script>
+{% endblock %}

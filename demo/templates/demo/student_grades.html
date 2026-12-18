@@ -1,0 +1,70 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}My Grades | FacultyOS{% endblock %}
+{% block header_title %}Academic Performance{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+    <form method="GET" class="glass p-4 rounded-2xl border border-white/20 flex items-center gap-3 w-fit">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Semester</label>
+        <select name="semester_id" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+            {% for sem in semesters %}
+                <option value="{{ sem.id }}" {% if selected_semester and sem.id == selected_semester.id %}selected{% endif %}>{{ sem.name }} - {{ sem.academic_year }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">View</button>
+    </form>
+
+    <div>
+        <h2 class="text-3xl font-bold text-slate-900 dark:text-white">Grade Summary</h2>
+        <p class="text-slate-500 font-medium mt-1">Track your performance across all courses.</p>
+    </div>
+
+    <!-- 4-Column Grades List -->
+    <div class="grid grid-cols-1 gap-6">
+        {% for item in course_grades %}
+        <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl overflow-hidden relative group hover:shadow-2xl transition-all">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-900 dark:text-white">{{ item.course.name }}</h3>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full inline-block mt-2">
+                        {{ item.course.code }}
+                    </p>
+                </div>
+                <div class="text-right">
+                    <p class="text-3xl font-black text-primary">{{ item.total }}</p>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Total Marks</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Quizzes/Assignments -->
+                <div class="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Quizzes & Assignments</p>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ item.quiz_assign }}</p>
+                </div>
+                
+                <!-- Mid-Term -->
+                <div class="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Mid-Term Exam</p>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ item.mid }}</p>
+                </div>
+
+                <!-- Final Exam -->
+                <div class="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Final Exam</p>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ item.final }}</p>
+                </div>
+            </div>
+            
+            <div class="absolute -bottom-12 -right-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+        {% empty %}
+        <div class="glass p-12 rounded-[2.5rem] text-center border border-white/20">
+            <span class="material-symbols-outlined text-5xl text-slate-300 mb-4">analytics</span>
+            <p class="text-slate-500 italic">No grades have been registered for your courses yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

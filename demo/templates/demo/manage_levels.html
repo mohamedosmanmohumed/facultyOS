@@ -1,0 +1,55 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Levels | FacultyOS{% endblock %}
+{% block header_title %}Levels Management{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Academic Levels</h2>
+            <p class="text-slate-500 dark:text-slate-400">Define the sequential levels of your faculty programs.</p>
+        </div>
+        <button onclick="document.getElementById('add-level-modal').classList.remove('hidden')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined">add_circle</span>
+            Add Level
+        </button>
+    </div>
+
+    <!-- Levels List -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        {% for level in levels %}
+        <div class="glass p-6 rounded-[2rem] border shadow-xl hover:border-indigo-500/50 transition-all">
+            <div class="w-12 h-12 bg-indigo-500/10 text-indigo-500 rounded-2xl flex items-center justify-center font-black mb-4">
+                L{{ forloop.counter }}
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">{{ level.name }}</h3>
+            <p class="text-slate-500 text-sm mt-2">{{ level.classrooms.count }} Classes linked</p>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-16 text-center glass rounded-[2.5rem] border border-dashed">
+            <p class="text-slate-500">No levels defined yet. Start by adding one!</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Modal -->
+    <div id="add-level-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="this.parentElement.classList.add('hidden')"></div>
+        <div class="glass w-full max-w-md p-8 rounded-[2rem] border shadow-2xl relative z-10 animate-fade-in-up">
+            <h3 class="text-xl font-bold mb-6">Create New Level</h3>
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Level Name</label>
+                    <input type="text" name="name" required placeholder="e.g. Freshman, Level 1" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="this.closest('#add-level-modal').classList.add('hidden')" class="flex-1 px-4 py-3 rounded-xl font-bold border hover:bg-slate-50 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-500/30 hover:opacity-90 transition-all">Create Level</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

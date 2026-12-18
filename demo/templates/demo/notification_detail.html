@@ -1,0 +1,65 @@
+{% extends 'demo/base.html' %}
+
+{% block content %}
+<main class="lg:ml-64 min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
+    <div class="px-4 pb-20 pt-8 lg:px-8 max-w-4xl mx-auto">
+        
+        <!-- Header Section -->
+        <div class="mb-8 relative">
+            <div class="flex items-center gap-4 mb-4">
+                <a href="javascript:history.back()" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">
+                    <span class="material-symbols-outlined text-xl">arrow_back</span>
+                </a>
+                <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center transform hover:scale-105 transition-all">
+                    {% if notification.notification_type == 'PROFILE' %}
+                        <span class="material-symbols-outlined text-2xl">warning</span>
+                    {% elif notification.notification_type == 'EXAM' %}
+                        <span class="material-symbols-outlined text-2xl">event_note</span>
+                    {% elif notification.notification_type == 'ANNOUNCEMENT' %}
+                        <span class="material-symbols-outlined text-2xl">campaign</span>
+                    {% elif notification.notification_type == 'ACADEMIC' %}
+                        <span class="material-symbols-outlined text-2xl">school</span>
+                    {% else %}
+                        <span class="material-symbols-outlined text-2xl">info</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <h1 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Notification Details</h1>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Card -->
+        <div class="glass p-8 rounded-[2.5rem] border border-white/10 shadow-xl relative overflow-hidden">
+            <!-- Decorative Accents -->
+            <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-3xl -mt-20 -mr-20 pointer-events-none"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-start justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-black text-slate-800 dark:text-white mb-2">{{ notification.title }}</h2>
+                        <div class="flex items-center gap-3">
+                            {% if notification.purpose %}
+                            <span class="px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest">{{ notification.purpose }}</span>
+                            {% endif %}
+                            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold tracking-wider">{{ notification.get_notification_type_display }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">{{ notification.created_at|date:"M d, Y" }}</p>
+                        <p class="text-xs font-medium text-slate-500 mt-1">{{ notification.created_at|time:"h:i A" }}</p>
+                    </div>
+                </div>
+
+                <div class="w-full h-px bg-slate-200 dark:bg-white/10 my-6"></div>
+
+                <!-- Message Body -->
+                <div class="prose dark:prose-invert max-w-none">
+                    <p class="text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-medium whitespace-pre-wrap">{{ notification.message }}</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+{% endblock %}

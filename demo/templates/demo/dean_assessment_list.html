@@ -1,0 +1,312 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Global Assessments | FacultyOS{% endblock %}
+{% block header_title %}Global Assessment Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+    
+    <!-- Header & Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="md:col-span-2 glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl relative overflow-hidden group">
+            <div class="absolute -right-10 -top-10 w-40 h-40 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors"></div>
+            <div class="relative z-10">
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Academic Oversight</h2>
+                <p class="text-slate-500 mt-2 font-medium">Monitor all quizzes, assignments, and exams across the faculty.</p>
+                <div class="mt-8 flex gap-4">
+                    <div class="px-6 py-3 bg-white/50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Assessments</p>
+                        <p class="text-2xl font-black text-slate-900 dark:text-white">{{ assessments.count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mini Stats -->
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl flex flex-col justify-center">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-amber-100 dark:bg-amber-500/20 text-amber-600 rounded-2xl flex items-center justify-center">
+                    <span class="material-symbols-outlined">quiz</span>
+                </div>
+                <div>
+                    <h4 class="text-xl font-black text-slate-900 dark:text-white">Active</h4>
+                    <p class="text-xs font-bold text-slate-500 uppercase">Assessments Hub</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl flex flex-col justify-center">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 rounded-2xl flex items-center justify-center">
+                    <span class="material-symbols-outlined">assignment_turned_in</span>
+                </div>
+                <div>
+                    <h4 class="text-xl font-black text-slate-900 dark:text-white">Central</h4>
+                    <p class="text-xs font-bold text-slate-500 uppercase">Grading Control</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Shift Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Filter by Shift</label>
+                <select name="shift" onchange="this.form.submit()" class="w-full p-4 bg-white/50 dark:bg-slate-800/50 border-2 border-slate-100 dark:border-slate-800 rounded-2xl font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary transition-all">
+                    <option value="">All Shifts</option>
+                    {% for s_code, s_label in shifts %}
+                    <option value="{{ s_code }}" {% if selected_shift == s_code %}selected{% endif %}>{{ s_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Level Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Filter by Level</label>
+                <select name="level" onchange="this.form.submit()" class="w-full p-4 bg-white/50 dark:bg-slate-800/50 border-2 border-slate-100 dark:border-slate-800 rounded-2xl font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary transition-all">
+                    <option value="">All Levels</option>
+                    {% for l in levels %}
+                    <option value="{{ l.id }}" {% if selected_level == l.id|stringformat:"i" %}selected{% endif %}>{{ l.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Course Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Filter by Course</label>
+                <select name="course" onchange="this.form.submit()" class="w-full p-4 bg-white/50 dark:bg-slate-800/50 border-2 border-slate-100 dark:border-slate-800 rounded-2xl font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary transition-all">
+                    <option value="">All Courses</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"i" %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Type Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Assessment Type</label>
+                <select name="type" onchange="this.form.submit()" class="w-full p-4 bg-white/50 dark:bg-slate-800/50 border-2 border-slate-100 dark:border-slate-800 rounded-2xl font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary transition-all">
+                    <option value="">All Types</option>
+                    {% for t_code, t_label in types %}
+                    <option value="{{ t_code }}" {% if selected_type == t_code %}selected{% endif %}>{{ t_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Clear Action -->
+            <div class="flex items-end">
+                <a href="{% url 'dean_assessment_list' %}" class="w-full p-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black text-slate-500 hover:text-red-500 transition-all text-center flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">filter_alt_off</span>
+                    Clear
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Course Review Section (Conditional) -->
+    {% if course_stats %}
+    <div class="space-y-8 animate-in fade-in slide-in-from-top-4 duration-700">
+        <h3 class="text-2xl font-black text-slate-900 dark:text-white px-2 flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary text-3xl">analytics</span>
+            Course Review: {{ course_stats.course_obj.name }}
+        </h3>
+        
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-primary/10 rounded-full blur-2xl"></div>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Average Performance</p>
+                <div class="flex items-end gap-2">
+                    <h4 class="text-3xl font-black text-slate-900 dark:text-white">{{ course_stats.avg_percentage }}%</h4>
+                    <p class="text-xs font-bold text-slate-500 mb-1.5">({{ course_stats.avg_marks }}/{{ course_stats.total_max|floatformat:0 }})</p>
+                </div>
+                <div class="mt-4 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-primary rounded-full" style="width: {{ course_stats.avg_percentage }}%"></div>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-emerald-500/10 rounded-full blur-2xl"></div>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Pass Rate</p>
+                <h4 class="text-3xl font-black text-emerald-500">{{ course_stats.pass_rate }}%</h4>
+                <p class="text-xs font-bold text-slate-500 mt-1">{{ course_stats.passed_count }} Students Passed</p>
+            </div>
+
+            <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-red-500/10 rounded-full blur-2xl"></div>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Students Failed</p>
+                <h4 class="text-3xl font-black text-red-500">{{ course_stats.failed_count }}</h4>
+                <p class="text-xs font-bold text-slate-500 mt-1">Below 50% threshold</p>
+            </div>
+
+            <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-indigo-500/10 rounded-full blur-2xl"></div>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Enrolled</p>
+                <h4 class="text-3xl font-black text-slate-900 dark:text-white">{{ course_stats.total_students }}</h4>
+                <p class="text-xs font-bold text-slate-500 mt-1">Students with records</p>
+            </div>
+        </div>
+
+        <!-- Leaderboard & Detailed Distribution -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Top 10 Leaderboard -->
+            <div class="lg:col-span-12 glass rounded-[3rem] border border-white/20 shadow-xl overflow-hidden">
+                <div class="p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-500 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-2xl">trophy</span>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-black text-slate-900 dark:text-white">Top 10 Students</h4>
+                            <p class="text-sm font-medium text-slate-500">Highest aggregate scores in this course.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 dark:bg-slate-800/50">
+                            <tr>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Rank</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Student</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aggregate Score</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Percentage</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            {% for item in course_stats.top_10 %}
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                                <td class="px-8 py-5">
+                                    {% if forloop.counter == 1 %}
+                                        <span class="w-8 h-8 rounded-full bg-amber-400 text-white flex items-center justify-center font-black shadow-lg shadow-amber-400/20">1</span>
+                                    {% elif forloop.counter == 2 %}
+                                        <span class="w-8 h-8 rounded-full bg-slate-400 text-white flex items-center justify-center font-black shadow-lg shadow-slate-400/20">2</span>
+                                    {% elif forloop.counter == 3 %}
+                                        <span class="w-8 h-8 rounded-full bg-amber-700 text-white flex items-center justify-center font-black shadow-lg shadow-amber-800/20">3</span>
+                                    {% else %}
+                                        <span class="text-slate-500 font-black ml-3">#{{ forloop.counter }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-8 py-5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black">
+                                            {{ item.student.user.first_name|first|upper }}
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-slate-900 dark:text-white">{{ item.student.user.get_full_name }}</p>
+                                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{{ item.student.student_id }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-8 py-5">
+                                    <span class="font-black text-slate-900 dark:text-white text-lg">{{ item.total_earned|floatformat:1 }}</span>
+                                    <span class="text-slate-400 text-sm font-bold">/ {{ item.max_possible|floatformat:0 }}</span>
+                                </td>
+                                <td class="px-8 py-5">
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex-1 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full max-w-[100px] overflow-hidden">
+                                            <div class="h-full bg-gradient-to-r from-primary to-indigo-500 rounded-full" style="width: {{ item.percentage }}%"></div>
+                                        </div>
+                                        <span class="font-black text-sm text-slate-700 dark:text-white">{{ item.percentage|floatformat:1 }}%</span>
+                                    </div>
+                                </td>
+                                <td class="px-8 py-5">
+                                    <span class="px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest {% if item.passed %}bg-emerald-500/10 text-emerald-500{% else %}bg-red-500/10 text-red-500{% endif %}">
+                                        {% if item.passed %}Passed{% else %}Failed{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="h-8"></div>
+    {% endif %}
+
+    <!-- Assessments Grid -->
+    <h3 class="text-xl font-black text-slate-900 dark:text-white px-2 mb-6 flex items-center gap-3">
+        <span class="material-symbols-outlined text-indigo-500">list_alt</span>
+        Detailed Assessments
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {% for assessment in assessments %}
+        <div class="glass p-8 rounded-[3rem] border border-white/20 shadow-xl group hover:border-primary/30 transition-all flex flex-col">
+            <div class="flex justify-between items-start mb-6">
+                <div class="px-4 py-2 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-xl">
+                    {{ assessment.get_type_display }}
+                </div>
+                <div class="text-right">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Max Marks</p>
+                    <p class="text-xl font-black text-slate-900 dark:text-white">{{ assessment.max_marks|floatformat:0 }}</p>
+                </div>
+            </div>
+
+            <h4 class="text-xl font-black text-slate-900 dark:text-white leading-tight mb-2">{{ assessment.name }}</h4>
+            <div class="flex items-center gap-2 mb-6">
+                <span class="text-xs font-bold text-slate-500">{{ assessment.course.name }}</span>
+                <span class="w-1 h-1 bg-slate-200 dark:bg-slate-700 rounded-full"></span>
+                <span class="text-xs font-black text-primary uppercase">{{ assessment.course.level.name }}</span>
+            </div>
+
+            {% if assessment.description %}
+            <div class="mb-8 flex-1">
+                <p class="text-sm font-medium text-slate-500 line-clamp-3 italic">"{{ assessment.description }}"</p>
+            </div>
+            {% endif %}
+
+            <div class="pt-6 border-t border-slate-100 dark:border-slate-800/50 mt-auto space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                            <span class="material-symbols-outlined text-[18px]">person</span>
+                        </div>
+                        <div>
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Teacher</p>
+                            <p class="text-xs font-black text-slate-900 dark:text-white">{{ assessment.teacher.get_full_name }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+                        </div>
+                        <div>
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Due Date</p>
+                            <p class="text-xs font-black text-slate-900 dark:text-white">
+                                {% if assessment.due_date %}{{ assessment.due_date|date:"D, M d, Y" }}{% else %}Not Set{% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-24 text-center glass rounded-[4rem] border border-dashed border-white/20 flex flex-col items-center">
+            <div class="w-32 h-32 bg-slate-50 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-6">
+                <span class="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-700">inventory_2</span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900 dark:text-white">No Assessments Tracked</h3>
+            <p class="text-slate-500 mt-2 font-medium max-w-sm">Use the filters above to adjust your view or encourage teachers to register assignments/quizzes.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+    .dark .glass {
+        background: rgba(15, 23, 42, 0.7);
+    }
+</style>
+{% endblock %}

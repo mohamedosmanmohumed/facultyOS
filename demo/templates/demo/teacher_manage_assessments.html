@@ -1,0 +1,293 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Assessments | FacultyOS{% endblock %}
+{% block header_title %}Grading & Assessments{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+    <!-- Header with Create Button -->
+    <div class="flex justify-between items-end">
+        <div>
+            <h2 class="text-3xl font-bold text-slate-900 dark:text-white">Course Assessments</h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">Manage quizzes, assignments, and exams for your courses.</p>
+        </div>
+        <button onclick="openCreateModal()" class="bg-primary text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined">add_circle</span>
+            Create Assessment
+        </button>
+    </div>
+
+    <!-- Assessments List -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for assessment in assessments %}
+        <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl hover:shadow-2xl transition-all relative overflow-hidden group">
+            <div class="absolute -bottom-6 -right-6 p-4 opacity-5 group-hover:opacity-10 transition-all pointer-events-none">
+                <span class="material-symbols-outlined text-9xl">
+                    {% if assessment.type == 'QUIZ' %}quiz{% elif assessment.type == 'MID_EXAM' or assessment.type == 'FINAL_EXAM' %}history_edu{% else %}assignment{% endif %}
+                </span>
+            </div>
+            
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase mb-1 inline-block">
+                        {{ assessment.get_type_display }}
+                    </span>
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tighter">{{ assessment.name }}</h3>
+                    <p class="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1 opacity-70">
+                        {{ assessment.course.name }} &bull; {{ assessment.classroom.name }}
+                    </p>
+                </div>
+                <div class="flex flex-col items-center justify-center w-16 h-16 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-[1.25rem] shadow-sm shrink-0">
+                    <p class="text-xl font-black text-primary leading-none">{{ assessment.max_marks|floatformat:0 }}</p>
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1">Marks</p>
+                </div>
+            </div>
+
+            {% if assessment.description %}
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 line-clamp-2 italic">"{{ assessment.description }}"</p>
+            {% endif %}
+
+            <div class="space-y-3 mb-6">
+                <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <span class="material-symbols-outlined text-sm">calendar_today</span>
+                    Due: {{ assessment.due_date|date:"M d, Y H:i"|default:"No deadline" }}
+                </div>
+                <div class="flex items-center gap-2 text-sm {% if assessment.is_group %}text-amber-600{% else %}text-emerald-600{% endif %} font-bold">
+                    <span class="material-symbols-outlined text-sm">{% if assessment.is_group %}groups{% else %}person{% endif %}</span>
+                    {% if assessment.is_group %}Group Submission{% else %}Individual Submission{% endif %}
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2 relative z-10">
+                {% if assessment.type == 'MID_EXAM' or assessment.type == 'FINAL_EXAM' %}
+                <!-- Exam: Enter Grades + Edit only -->
+                <div class="flex gap-2">
+                    <a href="{% url 'enter_grades' assessment.id %}" class="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white py-3 rounded-xl text-xs font-bold text-center hover:bg-black transition-all">
+                        <span class="material-symbols-outlined text-sm">grading</span>
+                        Enter Grades
+                    </a>
+                    <button 
+                        data-id="{{ assessment.id }}"
+                        data-name="{{ assessment.name|escapejs }}"
+                        data-type="{{ assessment.type }}"
+                        data-course="{{ assessment.course.id }}"
+                        data-classroom="{{ assessment.classroom.id|default:'' }}"
+                        data-max="{{ assessment.max_marks }}"
+                        data-desc="{{ assessment.description|default:''|escapejs }}"
+                        data-due="{{ assessment.due_date|date:'Y-m-d\TH:i' }}"
+                        data-group="{{ assessment.is_group|yesno:'true,false' }}"
+                        onclick="openEditFromData(this)" 
+                        class="flex items-center gap-1 px-4 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-all text-xs font-bold">
+                        <span class="material-symbols-outlined text-sm">edit</span>
+                        Edit
+                    </button>
+                    <form method="POST" class="inline" onsubmit="return confirm('Delete this assessment?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="assessment_id" value="{{ assessment.id }}">
+                        <button type="submit" class="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+                            <span class="material-symbols-outlined text-sm">delete</span>
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <!-- Quiz/Assignment: Submissions + Enter Grades + Edit -->
+                <a href="{% url 'view_submissions' assessment.id %}" class="w-full flex items-center justify-center gap-2 bg-primary/10 text-primary hover:bg-primary hover:text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all border border-primary/20">
+                    <span class="material-symbols-outlined text-sm">attach_file</span>
+                    View Submissions
+                </a>
+                <div class="flex gap-2">
+                    <a href="{% url 'enter_grades' assessment.id %}" class="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white py-3 rounded-xl text-xs font-bold text-center hover:bg-black transition-all">
+                        <span class="material-symbols-outlined text-sm">grading</span>
+                        Enter Grades
+                    </a>
+                    <button 
+                        data-id="{{ assessment.id }}"
+                        data-name="{{ assessment.name|escapejs }}"
+                        data-type="{{ assessment.type }}"
+                        data-course="{{ assessment.course.id }}"
+                        data-classroom="{{ assessment.classroom.id|default:'' }}"
+                        data-max="{{ assessment.max_marks }}"
+                        data-desc="{{ assessment.description|default:''|escapejs }}"
+                        data-due="{{ assessment.due_date|date:'Y-m-d\TH:i' }}"
+                        data-group="{{ assessment.is_group|yesno:'true,false' }}"
+                        onclick="openEditFromData(this)" 
+                        class="flex items-center gap-1 px-4 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-all text-xs font-bold">
+                        <span class="material-symbols-outlined text-sm">edit</span>
+                        Edit
+                    </button>
+                    <form method="POST" class="inline" onsubmit="return confirm('Delete this assessment?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="assessment_id" value="{{ assessment.id }}">
+                        <button type="submit" class="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+                            <span class="material-symbols-outlined text-sm">delete</span>
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-20 text-center">
+            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-4xl text-slate-300">inventory_2</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">No assessments yet</h3>
+            <p class="text-slate-500">Create your first quiz or assignment to get started.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Assessment Modal (Used for Create & Edit) -->
+<div id="assessmentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-[2.5rem] border border-white/20 shadow-2xl overflow-y-auto max-h-[90vh] animate-in fade-in zoom-in duration-300">
+        <div class="p-6 md:p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="modalTitle" class="text-2xl font-bold text-slate-900 dark:text-white">New Assessment</h2>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-all">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <form id="assessmentForm" method="POST" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="formAction" value="create">
+                <input type="hidden" name="assessment_id" id="formAssessmentId" value="">
+                
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Assessment Name</label>
+                    <input type="text" name="name" id="formName" required class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-primary/10 transition-all" placeholder="e.g. Mid-Term Quiz 1">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Type</label>
+                        <select name="type" id="typeSelect" onchange="handleTypeChange(this.value)" class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none transition-all">
+                            {% for code, label in types %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Selection</label>
+                        <select name="combined_id" id="formCombined" class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none transition-all">
+                            {% for item in assigned_data %}
+                            <option value="{{ item.course.id }}|{{ item.classroom.id }}" 
+                                {% if pre_course_id == item.course.id|stringformat:"s" and pre_classroom_id == item.classroom.id|stringformat:"s" %}selected{% endif %}>
+                                {{ item.course.name }} ({{ item.classroom.name }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <input type="hidden" name="course_id" id="hiddenCourse">
+                        <input type="hidden" name="classroom_id" id="hiddenClassroom">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Max Marks</label>
+                        <input type="number" name="max_marks" id="formMaxMarks" required step="0.5" class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none transition-all" placeholder="10.0">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Due Date</label>
+                        <input type="datetime-local" name="due_date" id="formDueDate" class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none transition-all">
+                    </div>
+                </div>
+
+                <div id="descriptionContainer" class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Description</label>
+                    <textarea name="description" id="formDescription" rows="2" class="block w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none transition-all" placeholder="Optional description for students..."></textarea>
+                </div>
+
+                <div id="groupOptionContainer" class="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-900/30 mb-2">
+                    <input type="checkbox" name="is_group" id="groupCheck" class="w-5 h-5 accent-amber-600">
+                    <label for="groupCheck" class="text-xs font-bold text-amber-800 dark:text-amber-400 cursor-pointer">Allow Group Submissions</label>
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 py-4 rounded-2xl font-bold hover:bg-slate-200 transition-all">
+                        Cancel
+                    </button>
+                    <button type="submit" onclick="prepareSubmit()" class="flex-1 bg-primary text-white py-4 rounded-2xl font-bold shadow-lg shadow-primary/30 hover:bg-primary-dark transition-all">
+                        Confirm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openCreateModal() {
+    document.getElementById('modalTitle').innerText = "New Assessment";
+    document.getElementById('formAction').value = "create";
+    document.getElementById('assessmentForm').reset();
+    document.getElementById('assessmentModal').classList.remove('hidden');
+    handleTypeChange(document.getElementById('typeSelect').value);
+}
+
+function openEditFromData(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name');
+    const type = btn.getAttribute('data-type');
+    const courseId = btn.getAttribute('data-course');
+    const classroomId = btn.getAttribute('data-classroom');
+    const maxMarks = btn.getAttribute('data-max');
+    const description = btn.getAttribute('data-desc');
+    const dueDate = btn.getAttribute('data-due');
+    const isGroup = btn.getAttribute('data-group') === 'true';
+
+    document.getElementById('modalTitle').innerText = "Edit Assessment";
+    document.getElementById('formAction').value = "edit";
+    document.getElementById('formAssessmentId').value = id;
+    document.getElementById('formName').value = name;
+    document.getElementById('typeSelect').value = type;
+    document.getElementById('formMaxMarks').value = maxMarks;
+    document.getElementById('formDescription').value = description;
+    document.getElementById('formDueDate').value = dueDate;
+    document.getElementById('groupCheck').checked = isGroup;
+    
+    const combined = document.getElementById('formCombined');
+    combined.value = `${courseId}|${classroomId}`;
+    
+    document.getElementById('assessmentModal').classList.remove('hidden');
+    handleTypeChange(type);
+}
+
+function closeModal() {
+    document.getElementById('assessmentModal').classList.add('hidden');
+}
+
+function handleTypeChange(type) {
+    const groupContainer = document.getElementById('groupOptionContainer');
+    const descContainer = document.getElementById('descriptionContainer');
+    const check = document.getElementById('groupCheck');
+
+    if (type === 'MID_EXAM' || type === 'FINAL_EXAM') {
+        groupContainer.classList.add('hidden');
+        descContainer.classList.add('hidden');
+        check.checked = false;
+    } else {
+        groupContainer.classList.remove('hidden');
+        descContainer.classList.remove('hidden');
+    }
+}
+
+function prepareSubmit() {
+    const combined = document.getElementById('formCombined').value;
+    const parts = combined.split('|');
+    document.getElementById('hiddenCourse').value = parts[0];
+    document.getElementById('hiddenClassroom').value = parts[1];
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const preCourse = "{{ pre_course_id|default:'' }}";
+    const preClass = "{{ pre_classroom_id|default:'' }}";
+    if (preCourse && preClass) {
+        openCreateModal();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'demo/base.html' %}
+{% load custom_filters %}
+
+{% block title %}My Attendance History | {{ sys_config.faculty_name }}{% endblock %}
+
+{% block header_title %}My Attendance History{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl relative overflow-hidden group">
+            <div class="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-2xl group-hover:bg-primary/20 transition-colors"></div>
+            <div class="relative z-10 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">history</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Attempts</p>
+                    <h3 class="text-2xl font-black text-slate-800 dark:text-white">{{ records.count }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl relative overflow-hidden group">
+            <div class="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-colors"></div>
+            <div class="relative z-10 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">verified</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Successful Check-ins</p>
+                    <h3 class="text-2xl font-black text-slate-800 dark:text-white">
+                        {{ records|filter_status:'PRESENT'|length }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Table -->
+    <div class="glass rounded-[2.5rem] border border-white/20 shadow-2xl overflow-hidden">
+        <div class="px-8 py-6 border-b border-slate-100 dark:border-white/5 flex items-center justify-between bg-white/50 dark:bg-slate-900/50">
+            <div>
+                <h3 class="text-lg font-black text-slate-800 dark:text-white">My Activity Log</h3>
+                <p class="text-xs text-slate-500 font-medium">History of your attendance scanning</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-white/[0.02]">
+                        <th class="px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Time & Date</th>
+                        <th class="px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Location Info</th>
+                        <th class="px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    {% for record in records %}
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors group">
+                        <td class="px-8 py-5">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-black text-slate-700 dark:text-slate-200">{{ record.timestamp|date:"H:i A" }}</span>
+                                <span class="text-[10px] text-slate-400 font-medium">{{ record.timestamp|date:"N j, Y" }}</span>
+                            </div>
+                        </td>
+                        <td class="px-8 py-5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-1.5 h-1.5 rounded-full 
+                                    {% if record.status == 'OUT_OF_RANGE' %}bg-rose-500 animate-pulse
+                                    {% elif record.distance < 100 %}bg-emerald-500 animate-pulse
+                                    {% else %}bg-amber-500{% endif %}"></div>
+                                <span class="text-xs font-mono {% if record.status == 'OUT_OF_RANGE' %}text-rose-600 font-black animate-pulse{% else %}text-slate-600 dark:text-slate-400{% endif %}">
+                                    {% if record.distance >= 1000 %}
+                                        {{ record.distance|divide:1000|floatformat:2 }} km away
+                                    {% else %}
+                                        {{ record.distance|floatformat:1 }}m away
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-8 py-5 text-center">
+                            {% if record.status == 'PRESENT' %}
+                                <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 text-[10px] font-black border border-emerald-500/20">
+                                    PRESENT
+                                </span>
+                            {% else %}
+                                <div class="flex flex-col items-center gap-1">
+                                    <span class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 text-[10px] font-black border border-rose-500/20">
+                                        ILLEGAL ATTEMPT
+                                    </span>
+                                    <span class="text-[8px] font-bold text-rose-400 uppercase tracking-tighter">OUT OF RANGE</span>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="px-8 py-20 text-center">
+                            <div class="flex flex-col items-center gap-3 opacity-40">
+                                <span class="material-symbols-outlined text-5xl">history</span>
+                                <p class="text-sm font-bold text-slate-500">No attendance records found yet.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

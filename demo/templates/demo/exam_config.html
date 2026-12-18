@@ -1,0 +1,679 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Exam Configurator | FacultyOS{% endblock %}
+{% block header_title %}Exam Schedule Wizard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8 pb-20">
+
+    <!-- Step 1: Global Parameters -->
+    <div id="step1"
+        class="glass p-8 md:p-12 rounded-[3rem] border border-white/20 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-500">
+        <div class="flex items-center justify-between mb-10 pb-6 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-4">
+                <div
+                    class="w-14 h-14 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <span class="material-symbols-outlined text-3xl">settings_account_box</span>
+                </div>
+                <div>
+                    <h2 class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Step 1: Setup Phase
+                    </h2>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium">Define your exam window and target groups.
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="clearWizardState()"
+                class="flex items-center gap-2 px-5 py-3 hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 rounded-xl transition-all font-black text-[10px] uppercase border border-red-100 dark:border-red-500/20 active:scale-95">
+                <span class="material-symbols-outlined text-[16px]">delete_forever</span>
+                Fresh Start
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="space-y-3">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Exam Type</label>
+                <select id="examType"
+                    class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                    <option value="MID">Midterm Exam</option>
+                    <option value="FINAL">Final Exam</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-3">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Start
+                        Date</label>
+                    <input type="date" id="startDate"
+                        class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                </div>
+                <div class="space-y-3">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">End Date</label>
+                    <input type="date" id="endDate"
+                        class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Departments
+                    (Multi-select)</label>
+                <select id="department" multiple
+                    class="w-full h-48 px-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold custom-scrollbar">
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="text-[10px] text-slate-400 font-medium italic">* Hold Ctrl (Cmd) to select multiple</p>
+            </div>
+
+            <div class="space-y-3">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Levels
+                    (Multi-select)</label>
+                <select id="level" multiple
+                    class="w-full h-48 px-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold custom-scrollbar">
+                    {% for lvl in levels %}
+                    <option value="{{ lvl.id }}">{{ lvl.name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="text-[10px] text-slate-400 font-medium italic">* Hold Ctrl (Cmd) to select multiple</p>
+            </div>
+        </div>
+
+        <div class="mt-12 flex justify-end">
+            <button id="toStep2Btn"
+                class="flex items-center gap-3 px-10 py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black transition-all shadow-xl shadow-indigo-500/20 active:scale-95">
+                Save & Set Timings
+                <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 2: Global Timings -->
+    <div id="step2"
+        class="hidden glass p-8 md:p-12 rounded-[3rem] border border-white/20 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-500">
+        <div class="flex items-center justify-between mb-10 pb-6 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-4">
+                <div
+                    class="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/30">
+                    <span class="material-symbols-outlined text-3xl">schedule</span>
+                </div>
+                <div>
+                    <h2 class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Step 2: Slots Setup
+                    </h2>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium">Define the fixed timing for each
+                        Level-Department cohort.</p>
+                </div>
+            </div>
+            <button
+                class="backToStep1 px-6 py-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold flex items-center gap-2">
+                <span class="material-symbols-outlined">arrow_back</span> Back
+            </button>
+        </div>
+
+        <div id="groupTimingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            <!-- Injected via JS -->
+        </div>
+
+        <div class="flex justify-end">
+            <button id="toStep3Btn"
+                class="flex items-center gap-3 px-10 py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black transition-all shadow-xl shadow-indigo-500/20 active:scale-95">
+                Prepare Timetable Matrix
+                <span class="material-symbols-outlined">magic_button</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 3: Timetable Matrix -->
+    <div id="step3" class="hidden space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
+        <!-- Step 3 Header with Filters -->
+        <div
+            class="glass p-8 md:p-10 rounded-[3rem] border border-white/20 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div>
+                <h2 class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Step 3: Entry Phase</h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium mb-4">Click cells to assign courses across
+                    dates.</p>
+                <p class="text-indigo-500 font-black" id="matrixSlotCounter">0 exams assigned</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button
+                    class="backToStep2 px-6 py-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">undo</span> Back
+                </button>
+                <button id="finalSaveBtn"
+                    class="flex items-center gap-3 px-10 py-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black transition-all shadow-xl shadow-emerald-500/20 active:scale-95">
+                    <span class="material-symbols-outlined">save</span>
+                    Confirm Configuration
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtering Tools -->
+        <div class="space-y-6 px-4">
+            <div id="deptFilterArea" class="space-y-3">
+                <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Filter by Department:</p>
+                <div id="deptPills" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div id="levelFilterArea" class="space-y-3">
+                <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Filter by Level:</p>
+                <div id="levelPills" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+
+        <!-- The Matrix Table -->
+        <div class="glass rounded-[3rem] border border-white/20 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full border-collapse" id="matrixTable">
+                    <thead>
+                        <tr
+                            class="bg-indigo-50/50 dark:bg-indigo-900/20 border-b border-slate-100 dark:border-slate-800">
+                            <th
+                                class="p-6 text-left w-64 sticky left-0 z-20 bg-indigo-50/90 dark:bg-slate-900/90 backdrop-blur-sm">
+                                <span
+                                    class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Exam
+                                    Date</span>
+                            </th>
+                            <!-- Group Headers injected via JS -->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Day Rows injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Data injection -->
+{{ courses|json_script:"courses-data" }}
+{{ classrooms|json_script:"classrooms-data" }}
+
+<script>
+    const courses = JSON.parse(document.getElementById('courses-data').textContent);
+    const CSRF_TOKEN = '{{ csrf_token }}';
+
+    // UI Elements
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+    const step3 = document.getElementById('step3');
+
+    // State
+    const state = {
+        currentStep: 1,
+        examType: 'MID',
+        start: '',
+        end: '',
+        filterDept: null,
+        filterLevel: null,
+        combos: [],
+        matrixAssignments: {}
+    };
+
+    const STORAGE_KEY = 'facultyos_exam_wizard_state';
+
+    function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function clearWizardState() {
+        if (confirm("This will clear all current settings and start over. Proceed?")) {
+            localStorage.removeItem(STORAGE_KEY);
+            window.location.reload();
+        }
+    }
+
+    // --- Persistence & Initialization ---
+    window.addEventListener('DOMContentLoaded', () => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                Object.assign(state, data);
+
+                // Repopulate Step 1 Form
+                document.getElementById('examType').value = state.examType;
+                document.getElementById('startDate').value = state.start;
+                document.getElementById('endDate').value = state.end;
+
+                const deptSel = document.getElementById('department');
+                const lvlSel = document.getElementById('level');
+
+                // Re-select departments
+                const savedDeptIds = state.combos.map(c => c.deptId);
+                Array.from(deptSel.options).forEach(opt => {
+                    if (savedDeptIds.includes(parseInt(opt.value))) opt.selected = true;
+                });
+
+                // Re-select levels
+                const savedLevelIds = state.combos.map(c => c.levelId);
+                Array.from(lvlSel.options).forEach(opt => {
+                    if (savedLevelIds.includes(parseInt(opt.value))) opt.selected = true;
+                });
+
+                // Jump to current step
+                if (state.currentStep === 2) {
+                    renderStep2();
+                    step1.classList.add('hidden');
+                    step2.classList.remove('hidden');
+                } else if (state.currentStep === 3) {
+                    renderStep2(); // needed for combo data
+                    renderStep3();
+                    step1.classList.add('hidden');
+                    step3.classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error("Failed to restore wizard state", e);
+            }
+        }
+    });
+
+    document.getElementById('toStep2Btn').addEventListener('click', () => {
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+        const deptSel = document.getElementById('department');
+        const lvlSel = document.getElementById('level');
+
+        if (!start || !end || deptSel.selectedOptions.length === 0 || lvlSel.selectedOptions.length === 0) {
+            alert("Please complete Step 1 parameters.");
+            return;
+        }
+
+        state.examType = document.getElementById('examType').value;
+        state.start = start;
+        state.end = end;
+        state.currentStep = 2; // Move forward
+
+        // Generate Combos
+        const selectedDepts = Array.from(deptSel.selectedOptions).map(o => ({ id: parseInt(o.value), name: o.text }));
+        const selectedLvls = Array.from(lvlSel.selectedOptions).map(o => ({ id: parseInt(o.value), name: o.text }));
+
+        state.combos = [];
+        selectedDepts.forEach(d => {
+            selectedLvls.forEach(l => {
+                const groupCourses = courses.filter(c => c.department_id === d.id && c.level_id === l.id);
+                state.combos.push({
+                    deptId: d.id, deptName: d.name,
+                    levelId: l.id, levelName: l.name,
+                    idKey: `group_${d.id}_${l.id}`,
+                    courses: groupCourses,
+                    start_time: '', end_time: '',
+                    visible: true
+                });
+            });
+        });
+
+        renderStep2();
+        saveState(); // PERSIST
+        step1.classList.add('hidden');
+        step2.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.backToStep1').forEach(b => b.addEventListener('click', () => {
+        state.currentStep = 1;
+        saveState();
+        step2.classList.add('hidden');
+        step1.classList.remove('hidden');
+    }));
+
+    document.getElementById('toStep3Btn').addEventListener('click', () => {
+        // Validate timings
+        let allSet = true;
+        state.combos.forEach(combo => {
+            const st = document.getElementById(`st_${combo.idKey}`).value;
+            const ed = document.getElementById(`ed_${combo.idKey}`).value;
+            if (!st || !ed) allSet = false;
+            combo.start_time = st;
+            combo.end_time = ed;
+        });
+
+        if (!allSet) {
+            alert("Please set Global Timings for all selected slots.");
+            return;
+        }
+
+        state.currentStep = 3;
+        saveState();
+        renderStep3();
+        step2.classList.add('hidden');
+        step3.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.backToStep2').forEach(b => b.addEventListener('click', () => {
+        state.currentStep = 2;
+        saveState();
+        step3.classList.add('hidden');
+        step2.classList.remove('hidden');
+    }));
+
+    // --- Rendering Logic ---
+
+    function renderStep2() {
+        const grid = document.getElementById('groupTimingsGrid');
+        grid.innerHTML = '';
+        grid.className = "space-y-12 mb-10"; // Department-based vertical stacking
+
+        // Get unique departments from combos
+        const depts = [...new Map(state.combos.map(c => [c.deptId, { id: c.deptId, name: c.deptName }])).values()];
+
+        depts.forEach(d => {
+            const deptSection = document.createElement('div');
+            deptSection.className = "space-y-6 animate-in fade-in duration-500";
+
+            // Dept Header with Mirror Button
+            const header = document.createElement('div');
+            header.className = "flex items-center justify-between px-6 py-4 bg-slate-100/50 dark:bg-slate-800/30 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700";
+            header.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-indigo-500">apartment</span>
+                    <h3 class="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">${d.name}</h3>
+                </div>
+                <button type="button" onclick="mirrorDepartment(${d.id})" class="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black uppercase transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
+                    <span class="material-symbols-outlined text-[16px]">sync_alt</span>
+                    Sync to All Departments
+                </button>
+            `;
+            deptSection.appendChild(header);
+
+            // Levels Grid for this Dept
+            const levelsGrid = document.createElement('div');
+            levelsGrid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6";
+
+            const deptCombos = state.combos.filter(c => c.deptId === d.id);
+            deptCombos.forEach(c => {
+                const card = document.createElement('div');
+                card.className = "flex flex-col p-6 glass rounded-2xl border border-white/20 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md transition-all";
+                card.innerHTML = `
+                    <div class="mb-4 flex items-center justify-between">
+                        <h4 class="text-sm font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">${c.levelName}</h4>
+                        <span class="material-symbols-outlined text-[18px] text-slate-300">history_toggle_off</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex-1 relative">
+                            <input type="time" id="st_${c.idKey}" value="${c.start_time}" 
+                                   class="w-full pl-3 pr-2 py-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                        </div>
+                        <span class="text-slate-400 font-black text-[10px]">—</span>
+                        <div class="flex-1 relative">
+                            <input type="time" id="ed_${c.idKey}" value="${c.end_time}" 
+                                   class="w-full pl-3 pr-2 py-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                        </div>
+                    </div>
+                `;
+                levelsGrid.appendChild(card);
+            });
+
+            deptSection.appendChild(levelsGrid);
+            grid.appendChild(deptSection);
+        });
+    }
+
+    window.mirrorDepartment = function (sourceDeptId) {
+        const sourceCombos = state.combos.filter(c => c.deptId === sourceDeptId);
+        const timings = sourceCombos.map(c => ({
+            levelName: c.levelName,
+            st: document.getElementById(`st_${c.idKey}`).value,
+            ed: document.getElementById(`ed_${c.idKey}`).value
+        }));
+
+        state.combos.forEach(combo => {
+            if (combo.deptId === sourceDeptId) return;
+
+            // Find timing for matching level in source
+            const match = timings.find(t => t.levelName === combo.levelName);
+            if (match) {
+                const stInput = document.getElementById(`st_${combo.idKey}`);
+                const edInput = document.getElementById(`ed_${combo.idKey}`);
+                stInput.value = match.st;
+                edInput.value = match.ed;
+
+                // Visual feedback
+                [stInput, edInput].forEach(inp => {
+                    inp.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-500/10');
+                    setTimeout(() => inp.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-500/10'), 800);
+                });
+            }
+        });
+    }
+
+    function renderStep3() {
+        const deptPills = document.getElementById('deptPills');
+        const levelPills = document.getElementById('levelPills');
+        const matrixTable = document.getElementById('matrixTable');
+        const headerRow = matrixTable.querySelector('thead tr');
+        const body = matrixTable.querySelector('tbody');
+
+        // 1. Render Filters
+        const uniqueDepts = [...new Map(state.combos.map(c => [c.deptId, { id: c.deptId, name: c.deptName }])).values()];
+        const uniqueLevels = [...new Map(state.combos.map(c => [c.levelId, { id: c.levelId, name: c.levelName }])).values()];
+
+        const renderFilterPills = (container, items, currentVal, setter) => {
+            container.innerHTML = '';
+
+            // "All" Pill
+            const allBtn = document.createElement('button');
+            allBtn.className = `px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase transition-all border ${currentVal === null ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-300'}`;
+            allBtn.innerText = 'ALL';
+            allBtn.onclick = () => { setter(null); renderStep3(); };
+            container.appendChild(allBtn);
+
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = `px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase transition-all border ${currentVal === item.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-300'}`;
+                btn.innerText = item.name;
+                btn.onclick = () => { setter(item.id); renderStep3(); };
+                container.appendChild(btn);
+            });
+        };
+
+        renderFilterPills(deptPills, uniqueDepts, state.filterDept, (v) => state.filterDept = v);
+        renderFilterPills(levelPills, uniqueLevels, state.filterLevel, (v) => state.filterLevel = v);
+
+        // 2. Filter Combos
+        const filteredCombos = state.combos.filter(c => {
+            const matchDept = state.filterDept === null || c.deptId === state.filterDept;
+            const matchLevel = state.filterLevel === null || c.levelId === state.filterLevel;
+            return matchDept && matchLevel;
+        });
+
+        // 3. Render Headers
+        headerRow.innerHTML = '<th class="p-6 text-left w-64 sticky left-0 z-20 bg-indigo-50 dark:bg-slate-950/80 backdrop-blur-md border-r border-slate-100 dark:border-slate-800"><span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Exam Date</span></th>';
+
+        filteredCombos.forEach(c => {
+            const th = document.createElement('th');
+            th.className = "p-6 min-w-[280px] animate-in fade-in slide-in-from-left-4 duration-300";
+            th.innerHTML = `
+                <div class="space-y-1">
+                    <div class="text-[9px] font-black text-slate-400 uppercase tracking-tighter truncate">${c.deptName}</div>
+                    <div class="text-sm font-black text-slate-900 dark:text-white">${c.levelName}</div>
+                    <div class="text-[9px] text-amber-500 font-mono font-black border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 rounded-full inline-block">
+                        ${c.start_time} - ${c.end_time}
+                    </div>
+                </div>
+            `;
+            headerRow.appendChild(th);
+        });
+
+        // 4. Render Body Matrix
+        body.innerHTML = '';
+        const dates = getDatesArray(state.start, state.end);
+        dates.forEach(date => {
+            const tr = document.createElement('tr');
+            tr.className = "border-b border-slate-100 dark:border-slate-800/10 hover:bg-slate-50/10 transition-colors";
+
+            // Sticky Date Col
+            const dateStr = date.toISOString().split('T')[0];
+            const dateTd = document.createElement('td');
+            dateTd.className = "p-6 sticky left-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-r border-slate-100 dark:border-slate-800";
+            dateTd.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-600 dark:text-slate-300">
+                        ${date.getDate()}
+                    </div>
+                    <div>
+                        <p class="text-xs font-black text-slate-900 dark:text-white">${date.toLocaleDateString(undefined, { weekday: 'long' })}</p>
+                        <p class="text-[10px] text-slate-400 font-bold">${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>
+                    </div>
+                </div>
+            `;
+            tr.appendChild(dateTd);
+
+            // Group Cells
+            filteredCombos.forEach(c => {
+                const td = document.createElement('td');
+                td.className = "p-4 animate-in fade-in duration-300";
+
+                let opts = '<option value="">-- No Exam --</option>';
+                if (c.courses.length === 0) {
+                    opts = '<option value="">No courses available</option>';
+                } else {
+                    c.courses.forEach(crs => {
+                        const isSelected = state.matrixAssignments[dateStr] && state.matrixAssignments[dateStr][c.idKey] == crs.id;
+                        opts += `<option value="${crs.id}" ${isSelected ? 'selected' : ''}>${crs.code} - ${crs.name}</option>`;
+                    });
+                }
+
+                td.innerHTML = `
+                    <select class="matrix-select w-full p-4 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all cursor-pointer" 
+                            data-date="${dateStr}" data-key="${c.idKey}" onchange="updateAssignment(this)">
+                        ${opts}
+                    </select>
+                `;
+                tr.appendChild(td);
+            });
+
+            body.appendChild(tr);
+        });
+
+        updateMatrixCounter();
+    }
+
+    // State Update Helpers
+    window.updateAssignment = function (select) {
+        const date = select.dataset.date;
+        const key = select.dataset.key;
+        if (!state.matrixAssignments[date]) state.matrixAssignments[date] = {};
+        state.matrixAssignments[date][key] = select.value || null;
+        updateMatrixCounter();
+        saveState();
+    };
+
+    function updateMatrixCounter() {
+        let count = 0;
+        Object.keys(state.matrixAssignments).forEach(d => {
+            Object.keys(state.matrixAssignments[d]).forEach(k => {
+                if (state.matrixAssignments[d][k]) count++;
+            });
+        });
+        document.getElementById('matrixSlotCounter').innerText = `${count} exams assigned in Matrix`;
+    }
+
+    function getDatesArray(start, end) {
+        const arr = [];
+        let curr = new Date(start);
+        const stp = new Date(end);
+        while (curr <= stp) {
+            arr.push(new Date(curr));
+            curr.setDate(curr.getDate() + 1);
+        }
+        return arr;
+    }
+
+    // Final Save
+    document.getElementById('finalSaveBtn').addEventListener('click', () => {
+        const payload = [];
+
+        Object.keys(state.matrixAssignments).forEach(date => {
+            Object.keys(state.matrixAssignments[date]).forEach(key => {
+                const courseId = state.matrixAssignments[date][key];
+                if (courseId) {
+                    const combo = state.combos.find(c => c.idKey === key);
+                    payload.push({
+                        date: date,
+                        start_time: combo.start_time,
+                        end_time: combo.end_time,
+                        course_id: parseInt(courseId),
+                        level_id: combo.levelId,
+                        department_id: combo.deptId
+                    });
+                }
+            });
+        });
+
+        if (payload.length === 0) {
+            alert("No exams have been assigned in the matrix yet.");
+            return;
+        }
+
+        const btn = document.getElementById('finalSaveBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined animate-spin">refresh</span> Processing Configuration...';
+
+        fetch("{% url 'dean_exam_config' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify({
+                exam_type: state.examType,
+                start_date: state.start,
+                end_date: state.end,
+                exams: payload
+            })
+        })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    alert(data.message);
+                    window.location.href = "{% url 'manage_exams' %}";
+                } else {
+                    alert("Error: " + data.message);
+                    btn.disabled = false;
+                    btn.innerHTML = '<span class="material-symbols-outlined">save</span> Confirm Configuration';
+                }
+            })
+            .catch(err => {
+                alert("Network error occurred.");
+                btn.disabled = false;
+                btn.innerHTML = '<span class="material-symbols-outlined">save</span> Confirm Configuration';
+            });
+    });
+
+</script>
+
+<style>
+    .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(12px);
+    }
+
+    .dark .glass {
+        background: rgba(15, 23, 42, 0.7);
+    }
+
+    /* Sticky logic for Matrix */
+    #matrixTable thead th.sticky {
+        top: 0;
+        z-index: 30;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+        height: 8px;
+        width: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.1);
+        border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(99, 102, 241, 0.3);
+    }
+</style>
+{% endblock %}

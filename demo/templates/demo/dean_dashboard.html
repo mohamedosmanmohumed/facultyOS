@@ -1,0 +1,188 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Dean Dashboard | FacultyOS{% endblock %}
+{% block header_title %}Dean Overview{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Global Attendance Freeze Toggle -->
+    <div class="glass p-8 rounded-[2.5rem] border {% if is_globally_frozen %}border-rose-500/50 bg-rose-50/20{% else %}border-emerald-500/30 bg-emerald-50/10{% endif %} shadow-2xl relative overflow-hidden mb-8">
+        <div class="absolute -right-10 -top-10 w-40 h-40 {% if is_globally_frozen %}bg-rose-500/10{% else %}bg-emerald-500/10{% endif %} rounded-full blur-3xl"></div>
+        
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="flex items-start gap-4">
+                <div class="w-14 h-14 rounded-2xl {% if is_globally_frozen %}bg-rose-500 text-white shadow-rose-500/30{% else %}bg-emerald-500 text-white shadow-emerald-500/30{% endif %} shadow-lg flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-3xl">{% if is_globally_frozen %}pause_circle{% else %}play_circle{% endif %}</span>
+                </div>
+                <div>
+                    <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        Global Attendance Tracking
+                        {% if is_globally_frozen %}
+                        <span class="px-2 py-0.5 bg-rose-500 text-white text-[10px] font-black rounded-lg animate-pulse">FROZEN (STUCK)</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 bg-emerald-500 text-white text-[10px] font-black rounded-lg">ACTIVE</span>
+                        {% endif %}
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 font-medium mt-1 max-w-xl">
+                        {% if is_globally_frozen %}
+                        All attendance percentages and conducted days are currently **PAUSED**. Tracking is frozen since {{ active_global_freeze.start_date|date:"F d, Y" }}.
+                        {% else %}
+                        Attendance is currently being counted dynamically for all students. Freeze this if the university is using an external system.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <a href="{% url 'dean_toggle_global_freeze' %}" 
+               class="px-8 py-4 {% if is_globally_frozen %}bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/30{% else %}bg-rose-600 hover:bg-rose-700 shadow-rose-500/30{% endif %} text-white rounded-2xl font-black shadow-xl transition-all flex items-center justify-center gap-3 active:scale-95"
+               onclick="return confirm('Ensure all users are notified before {% if is_globally_frozen %}reactivating{% else %}freezing{% endif %} attendance tracking.')">
+                <span class="material-symbols-outlined">{% if is_globally_frozen %}play_arrow{% else %}stop{% endif %}</span>
+                {% if is_globally_frozen %}Reactivate System{% else %}Freeze System Tracking{% endif %}
+            </a>
+        </div>
+    </div>
+
+    <!-- Dean Header -->
+    <div class="relative overflow-hidden rounded-[2.5rem] bg-indigo-600 p-8 sm:p-12 text-white shadow-2xl">
+        <div class="relative z-10 max-w-2xl">
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+                Welcome, Dean <span class="text-indigo-200">{{ user.get_full_name|default:user.username }}</span>.
+            </h2>
+            <p class="text-indigo-100 text-lg font-medium leading-relaxed mb-8">
+                Manage your academic structure, classes, and students efficiently from this integrated panel.
+            </p>
+            <div class="flex flex-wrap gap-4">
+                <a href="{% url 'register_student' %}" class="bg-white text-indigo-600 px-6 py-3 rounded-2xl font-bold transition-all flex items-center gap-2 hover:bg-indigo-50">
+                    <span class="material-symbols-outlined">person_add</span>
+                    Register Student
+                </a>
+            </div>
+        </div>
+        <!-- Decorative blobs -->
+        <div class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-96 h-96 bg-white/10 rounded-full blur-[100px]"></div>
+    </div>
+
+    <!-- Dean Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass p-8 rounded-[2rem] border shadow-xl">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-indigo-500/10 text-indigo-500 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl">groups</span>
+                </div>
+                <h3 class="text-lg font-bold">Students</h3>
+            </div>
+            <p class="text-4xl font-black text-slate-900 dark:text-white">{{ stats.total_students }}</p>
+            <p class="text-slate-500 text-sm mt-1">Total Enrolled</p>
+        </div>
+
+        <div class="glass p-8 rounded-[2rem] border shadow-xl">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl">school</span>
+                </div>
+                <h3 class="text-lg font-bold">Classes</h3>
+            </div>
+            <p class="text-4xl font-black text-slate-900 dark:text-white">{{ stats.total_classes }}</p>
+            <p class="text-slate-500 text-sm mt-1">Total Classrooms</p>
+        </div>
+
+        <div class="glass p-8 rounded-[2rem] border shadow-xl">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-emerald-500/10 text-emerald-500 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl">layers</span>
+                </div>
+                <h3 class="text-lg font-bold">Levels</h3>
+            </div>
+            <p class="text-4xl font-black text-slate-900 dark:text-white">{{ stats.total_levels }}</p>
+            <p class="text-slate-500 text-sm mt-1">Academic Levels</p>
+        </div>
+    </div>
+
+    <!-- Pending Unlock Requests -->
+    {% if pending_unlock_requests %}
+    <div class="glass p-8 rounded-[2.5rem] border border-amber-500/30 shadow-2xl bg-amber-50/30 dark:bg-amber-900/10 mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-amber-500 text-2xl">key</span>
+                Pending Unlock Requests
+            </h3>
+            <span class="px-3 py-1 bg-amber-100 dark:bg-amber-500/20 text-amber-600 rounded-lg text-xs font-black">{{ pending_unlock_requests|length }} New</span>
+        </div>
+        
+        <div class="space-y-4">
+            {% for req in pending_unlock_requests %}
+            <div class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm p-5 rounded-2xl border border-amber-100 dark:border-amber-900/50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-xl">person_alert</span>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">{{ req.teacher.get_full_name }}</h4>
+                        <p class="text-sm text-slate-500 font-medium">
+                            {{ req.daily_session.course.name }} &bull; Session {{ req.daily_session.session_number }}
+                        </p>
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">Requested for: {{ req.date|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+                <div class="shrink-0 flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                    <a href="{% url 'dean_unlock_attendance' req.daily_session.id req.date|date:'Y-m-d' %}" 
+                       class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-amber-500 text-white rounded-xl text-sm font-black shadow-lg shadow-amber-500/20 hover:-translate-y-0.5 hover:bg-amber-600 transition-all w-full sm:w-auto justify-center"
+                       onclick="return confirm('Unlock this session for 10 minutes?')">
+                        <span class="material-symbols-outlined text-[18px]">lock_open</span>
+                        Approve & Unlock
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Missed Attendance Alert -->
+    {% if missed_sessions %}
+    <div class="glass p-6 rounded-[2rem] border border-red-200/30 bg-red-50/10 shadow-xl space-y-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-red-500/10 text-red-500 rounded-2xl flex items-center justify-center animate-pulse">
+                <span class="material-symbols-outlined text-3xl">notification_important</span>
+            </div>
+            <div>
+                <h3 class="text-lg font-black text-red-600">Missed Attendance Today</h3>
+                <p class="text-sm text-slate-500">These teachers missed taking attendance. Students are marked as <strong class="text-emerald-600">Present by default</strong>.</p>
+            </div>
+        </div>
+        <div class="space-y-2">
+            {% for missed in missed_sessions %}
+            <div class="flex items-center justify-between p-4 rounded-2xl bg-white dark:bg-slate-900 border border-red-100 dark:border-red-500/10">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-500/10 text-red-500 flex items-center justify-center font-black text-sm flex-shrink-0">
+                        <span class="material-symbols-outlined text-lg">person_off</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-900 dark:text-white text-sm truncate">{{ missed.teacher_name }}</p>
+                        <p class="text-[10px] text-slate-400">{{ missed.course_name }} • {{ missed.classroom_name }} • {{ missed.time }}</p>
+                    </div>
+                </div>
+                <span class="px-3 py-1 bg-red-100 dark:bg-red-500/10 text-red-600 text-[10px] font-black rounded-lg uppercase flex-shrink-0">Missed</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="flex flex-wrap gap-4">
+        <a href="{% url 'dean_attendance' %}" class="glass px-6 py-4 rounded-2xl border shadow-lg flex items-center gap-3 hover:bg-primary/5 transition-all group">
+            <span class="material-symbols-outlined text-2xl text-primary group-hover:scale-110 transition-transform">fact_check</span>
+            <span class="font-bold text-slate-700 dark:text-slate-300">Manage Attendance</span>
+        </a>
+        <a href="{% url 'shift_management' %}" class="glass px-6 py-4 rounded-2xl border border-indigo-200 shadow-lg flex items-center gap-3 hover:bg-indigo-500/5 transition-all group">
+            <span class="material-symbols-outlined text-2xl text-indigo-500 group-hover:scale-110 transition-transform">schedule</span>
+            <span class="font-bold text-slate-700 dark:text-slate-300">Shift Management</span>
+        </a>
+        <a href="{% url 'dean_missed_attendance' %}" class="glass px-6 py-4 rounded-2xl border border-red-200 shadow-lg flex items-center gap-3 hover:bg-red-500/5 transition-all group">
+            <span class="material-symbols-outlined text-2xl text-red-500 group-hover:scale-110 transition-transform">event_busy</span>
+            <span class="font-bold text-slate-700 dark:text-slate-300">View All Missed Sessions</span>
+        </a>
+    </div>
+</div>
+{% endblock %}

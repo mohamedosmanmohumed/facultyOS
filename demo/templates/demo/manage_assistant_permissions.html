@@ -1,0 +1,252 @@
+{% extends 'demo/base.html' %}
+{% load static %}
+
+{% block title %}Assistant Dean Permissions - {{ sys_config.faculty_name }}{% endblock %}
+
+{% block header_title %}Assistant Dean Permissions{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+    <!-- Header Card -->
+    <div class="glass rounded-3xl p-8 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl group-hover:bg-primary/10 transition-colors duration-500"></div>
+        <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="flex items-center gap-5">
+                <div class="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-lg shadow-primary/5">
+                    <span class="material-symbols-outlined text-4xl">admin_panel_settings</span>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Access Control</h1>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium">Manage granular permissions for Assistant Deans</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{% url 'manage_staff' %}" class="px-6 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-black text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 shadow-sm">
+                    <span class="material-symbols-outlined text-xl">group</span>
+                    Manage Staff
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assistants List -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {% for assistant in assistants %}
+        <div class="glass rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden flex flex-col">
+            <div class="p-6 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-900/50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-500 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-indigo-500/20">
+                    {% if assistant.profile_picture %}
+                        <img src="{{ assistant.profile_picture.url }}" class="w-full h-full object-cover">
+                    {% else %}
+                        {{ assistant.username|first|upper }}
+                    {% endif %}
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white leading-tight">{{ assistant.get_full_name|default:assistant.username }}</h3>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">{{ assistant.username }}</p>
+                </div>
+            </div>
+
+            <form method="POST" class="p-8 space-y-8">
+                {% csrf_token %}
+                <input type="hidden" name="assistant_id" value="{{ assistant.id }}">
+
+                {% with perms=assistant.assistant_dean_permissions %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- User & Staff Management -->
+                    <div class="space-y-4">
+                        <h3 class="flex items-center gap-2 text-sm font-black text-slate-400 uppercase tracking-widest px-1">
+                            <span class="material-symbols-outlined text-[20px]">manage_accounts</span>
+                            Users & Staff
+                        </h3>
+                        <div class="grid gap-3">
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_users" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_users %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">User Management</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Full user table access</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_staff" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_staff %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Manage Staff</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Teachers & Assistants</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_reset_password" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_reset_password %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Reset Passwords</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Allow password overrides</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Students & Academic Registry -->
+                    <div class="space-y-4">
+                        <h3 class="flex items-center gap-2 text-sm font-black text-slate-400 uppercase tracking-widest px-1">
+                            <span class="material-symbols-outlined text-[20px]">group</span>
+                            Students & Registry
+                        </h3>
+                        <div class="grid gap-3">
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_students" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_students %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Students Registry</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Lists, Profiles, Registration</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_levels" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_levels %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Academic Levels</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Manage Years & Grades</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_classes" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_classes %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Classes Registry</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Classroom & Grouping</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_analytics" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_analytics %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Student Analytics</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Reports & Performance</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_assessments" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_assessments %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Global Assessments</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">System-wide grading view</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_graduates" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_graduates %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Manage Graduates</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Alumni & Graduation lists</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Academic Ops & Systems -->
+                    <div class="space-y-4">
+                        <h3 class="flex items-center gap-2 text-sm font-black text-slate-400 uppercase tracking-widest px-1">
+                            <span class="material-symbols-outlined text-[20px]">settings_applications</span>
+                            Operations & System
+                        </h3>
+                        <div class="grid gap-3">
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_academic_config" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_academic_config %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Academic Config</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Semesters & Year setup</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_courses" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_courses %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Manage Courses</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Course catalog & Logic</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_timetable" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_timetable %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Manage Timetable</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Daily sessions & Schedules</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_exams" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_exams %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Exam Management</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Schedules & Exam Config</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_attendance" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_attendance %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Attendance Center</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Full attendance oversight</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group border-primary/20 ring-1 ring-primary/10">
+                                <input type="checkbox" name="can_unlock_attendance" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_unlock_attendance %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-primary">Unlock Attendance</p>
+                                    <p class="text-[10px] text-primary/60 font-medium leading-none mt-1">Approve teacher unlock requests</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_send_notifications" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_send_notifications %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Announcements</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">System-wide notifications</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_finances" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_finances %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">Finances</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">Fee management access</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 cursor-pointer hover:border-primary/30 transition-all group">
+                                <input type="checkbox" name="can_manage_settings" class="w-5 h-5 rounded-lg border-slate-300 text-primary focus:ring-primary" {% if perms.can_manage_settings %}checked{% endif %}>
+                                <div class="flex-1">
+                                    <p class="text-sm font-black text-slate-800 dark:text-slate-200">System Settings</p>
+                                    <p class="text-[10px] text-slate-400 font-medium leading-none mt-1">General system preferences</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                {% endwith %}
+
+                <div class="pt-4 mt-auto">
+                    <button type="submit" class="w-full py-4 bg-primary text-white rounded-2xl text-sm font-black hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2 group">
+                        <span class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform">save</span>
+                        Save Permissions
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% empty %}
+        <div class="lg:col-span-2 glass rounded-[2rem] p-20 text-center border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div class="w-24 h-24 bg-slate-50 dark:bg-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
+                <span class="material-symbols-outlined text-5xl text-slate-300">group_off</span>
+            </div>
+            <h3 class="text-xl font-black text-slate-900 dark:text-white">No Assistant Deans Found</h3>
+            <p class="text-slate-500 dark:text-slate-400 mt-2 max-w-sm mx-auto">Go to Staff Management to register an Assistant Dean role first.</p>
+            <a href="{% url 'manage_staff' %}" class="inline-flex items-center gap-2 mt-8 px-8 py-3 bg-primary text-white rounded-2xl font-black text-sm hover:scale-105 transition-all">
+                Add Staff
+                <span class="material-symbols-outlined">arrow_forward</span>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

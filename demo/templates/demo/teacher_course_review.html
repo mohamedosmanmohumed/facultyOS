@@ -1,0 +1,174 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Course Review | FacultyOS{% endblock %}
+{% block header_title %}Course Review{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-20">
+
+    <!-- Header -->
+    <div class="space-y-1">
+        <h2 class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Course Review</h2>
+        <p class="text-slate-500 font-bold">Analyse performance and results for your courses.</p>
+    </div>
+
+    <!-- Course Selector -->
+    <form method="GET" class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl flex flex-wrap items-end gap-4">
+        <div class="flex-1 min-w-[200px] space-y-1">
+            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Select Course & Class</label>
+            <select name="course_id" id="courseClassSelector" onchange="syncClassroom(this)"
+                class="w-full px-5 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-bold text-slate-700 dark:text-slate-200 transition-all">
+                <option value="">-- Choose a course --</option>
+                {% for combo in combos %}
+                <option value="{{ combo.course.id }}"
+                    data-classroom="{{ combo.classroom.id }}"
+                    {% if selected_course_id == combo.course.id|stringformat:'s' and selected_classroom_id == combo.classroom.id|stringformat:'s' %}selected{% endif %}>
+                    {{ combo.course.name }} — {{ combo.classroom.name }}
+                </option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="classroom_id" id="classroomInput" value="{{ selected_classroom_id|default:'' }}">
+        </div>
+        <button type="submit" class="px-8 py-3 bg-primary text-white rounded-2xl font-black text-sm shadow-lg shadow-primary/30 hover:bg-indigo-600 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">search</span>
+            Review
+        </button>
+    </form>
+
+    {% if course_review %}
+    <!-- Stats Summary Row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl text-center">
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Students</p>
+            <p class="text-4xl font-black text-slate-900 dark:text-white">{{ course_review.total_students }}</p>
+        </div>
+        <div class="glass p-6 rounded-[2rem] border border-emerald-100 dark:border-emerald-900/30 shadow-xl text-center">
+            <p class="text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1">Passed</p>
+            <p class="text-4xl font-black text-emerald-500">{{ course_review.passed_count }}</p>
+            <p class="text-[9px] text-slate-400 font-bold mt-1">≥ {{ course_review.passing_threshold|floatformat:0 }} pts</p>
+        </div>
+        <div class="glass p-6 rounded-[2rem] border border-rose-100 dark:border-rose-900/30 shadow-xl text-center">
+            <p class="text-[9px] font-black text-rose-500 uppercase tracking-widest mb-1">Failed</p>
+            <p class="text-4xl font-black text-rose-500">{{ course_review.failed_count }}</p>
+            <p class="text-[9px] text-slate-400 font-bold mt-1">< {{ course_review.passing_threshold|floatformat:0 }} pts</p>
+        </div>
+        <div class="glass p-6 rounded-[2rem] border border-primary/20 shadow-xl text-center">
+            <p class="text-[9px] font-black text-primary uppercase tracking-widest mb-1">Class Average</p>
+            <p class="text-4xl font-black text-primary">{{ course_review.avg_percentage }}%</p>
+            <p class="text-[9px] text-slate-400 font-bold mt-1">{{ course_review.avg_score }} / {{ course_review.total_max|floatformat:0 }} pts</p>
+        </div>
+    </div>
+
+    <!-- Pass/Fail Bar -->
+    <div class="glass p-6 rounded-[2.5rem] border border-white/20 shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <p class="text-xs font-black text-slate-500 uppercase tracking-widest">Pass / Fail Ratio</p>
+            <p class="text-xs font-bold text-slate-400">Total Max: <span class="font-black text-slate-700 dark:text-white">{{ course_review.total_max|floatformat:0 }} pts</span> across {{ course_review.assessment_count }} assessment(s)</p>
+        </div>
+        <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+            {% if course_review.total_students > 0 %}
+            <div class="h-full bg-emerald-400 transition-all duration-700 rounded-l-full" style="width: {% widthratio course_review.passed_count course_review.total_students 100 %}%"></div>
+            <div class="h-full bg-rose-400 transition-all duration-700 rounded-r-full" style="width: {% widthratio course_review.failed_count course_review.total_students 100 %}%"></div>
+            {% endif %}
+        </div>
+        <div class="flex justify-between mt-2 text-[10px] font-black">
+            <span class="text-emerald-500">● Passed {{ course_review.passed_count }}</span>
+            <span class="text-rose-500">Failed {{ course_review.failed_count }} ●</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Top 10 Leaderboard -->
+        <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-amber-500">emoji_events</span>
+                </div>
+                <div>
+                    <p class="text-xs font-black text-amber-500 uppercase tracking-widest">Top Performers</p>
+                    <p class="text-lg font-black text-slate-900 dark:text-white leading-tight">Top 10 Students</p>
+                </div>
+            </div>
+            <div class="space-y-2">
+                {% for item in course_review.top10 %}
+                <div class="flex items-center gap-3 p-3 rounded-2xl {% if forloop.counter <= 3 %}bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/20{% else %}bg-slate-50 dark:bg-slate-900/30{% endif %}">
+                    <div class="w-7 h-7 rounded-xl flex items-center justify-center font-black text-sm {% if forloop.counter == 1 %}bg-amber-400 text-white{% elif forloop.counter == 2 %}bg-slate-300 text-slate-700{% elif forloop.counter == 3 %}bg-amber-700 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">
+                        {{ forloop.counter }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-black text-slate-900 dark:text-white truncate">{{ item.student.user.get_full_name }}</p>
+                        <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{{ item.student.student_id }}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-black text-primary">{{ item.earned|floatformat:1 }}<span class="text-slate-300 font-medium text-xs">/{{ course_review.total_max|floatformat:0 }}</span></p>
+                        <p class="text-[9px] font-black {% if item.percentage >= 50 %}text-emerald-500{% else %}text-rose-500{% endif %}">{{ item.percentage }}%</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-center text-sm text-slate-400 font-medium py-8">No grades recorded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Failed Students -->
+        <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-rose-500">warning</span>
+                </div>
+                <div>
+                    <p class="text-xs font-black text-rose-500 uppercase tracking-widest">Below 50%</p>
+                    <p class="text-lg font-black text-slate-900 dark:text-white leading-tight">At-Risk Students</p>
+                </div>
+            </div>
+            <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                {% for item in course_review.failed_students %}
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-900/20">
+                    <div class="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center text-rose-500 font-black text-xs shrink-0">
+                        {{ item.student.user.first_name|first }}{{ item.student.user.last_name|first }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-black text-slate-900 dark:text-white truncate">{{ item.student.user.get_full_name }}</p>
+                        <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{{ item.student.student_id }}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-black text-rose-500">{{ item.earned|floatformat:1 }}<span class="text-slate-300 font-medium text-xs">/{{ course_review.total_max|floatformat:0 }}</span></p>
+                        <p class="text-[9px] font-black text-rose-400">{{ item.percentage }}%</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-12 flex flex-col items-center text-center">
+                    <span class="material-symbols-outlined text-5xl text-emerald-200 dark:text-emerald-800 mb-3">celebration</span>
+                    <p class="text-sm font-black text-slate-700 dark:text-white">No failing students!</p>
+                    <p class="text-xs text-slate-400 font-medium mt-1">All students are above the passing threshold.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% elif selected_course_id %}
+    <!-- Invalid selection -->
+    <div class="glass py-20 rounded-[2.5rem] border border-white/20 text-center">
+        <span class="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-700 mb-4 block">report</span>
+        <p class="text-lg font-black text-slate-700 dark:text-white">Access Denied</p>
+        <p class="text-sm text-slate-400 font-medium mt-1">You are not assigned to teach this course in this classroom.</p>
+    </div>
+    {% else %}
+    <!-- Placeholder -->
+    <div class="glass py-24 rounded-[2.5rem] border border-white/20 text-center">
+        <span class="material-symbols-outlined text-7xl text-slate-200 dark:text-slate-700 mb-4 block">bar_chart_4_bars</span>
+        <h3 class="text-2xl font-black text-slate-900 dark:text-white">Select a Course</h3>
+        <p class="text-slate-400 font-medium mt-2 max-w-sm mx-auto">Choose one of your assigned courses above to view its performance analytics.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+function syncClassroom(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    document.getElementById('classroomInput').value = opt.getAttribute('data-classroom') || '';
+}
+</script>
+{% endblock %}

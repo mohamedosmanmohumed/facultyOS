@@ -1,0 +1,116 @@
+{% extends 'demo/base.html' %}
+{% block title %}Manage Users | FacultyOS{% endblock %}
+{% block header_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header with Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass p-8 rounded-[2rem] border border-white/10 shadow-xl overflow-hidden relative">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-3xl -mr-16 -mt-16"></div>
+            <p class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">Total Users</p>
+            <h3 class="text-4xl font-black text-slate-900 dark:text-white">{{ users.count }}</h3>
+        </div>
+        <a href="?filter=incomplete" class="glass p-8 rounded-[2rem] border {% if request.GET.filter == 'incomplete' %}border-amber-500/40 bg-amber-50/30 dark:bg-amber-500/5{% else %}border-white/10{% endif %} shadow-xl overflow-hidden relative group hover:border-amber-400/50 transition-all">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-3xl -mr-16 -mt-16"></div>
+            <p class="text-[10px] font-black text-amber-400 uppercase tracking-[0.2em] mb-2">Incomplete Profiles</p>
+            <h3 class="text-4xl font-black text-amber-600 dark:text-amber-400">{{ incomplete_count }}</h3>
+            <p class="text-xs text-slate-500 mt-1 font-medium">Click to filter</p>
+        </a>
+        <a href="?" class="glass p-8 rounded-[2rem] border border-white/10 shadow-xl overflow-hidden relative group hover:border-emerald-400/50 transition-all">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 blur-3xl -mr-16 -mt-16"></div>
+            <p class="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] mb-2">Complete Profiles</p>
+            <h3 class="text-4xl font-black text-emerald-600 dark:text-emerald-400">{{ complete_count }}</h3>
+            <p class="text-xs text-slate-500 mt-1 font-medium">Click to clear filter</p>
+        </a>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="glass p-6 rounded-[2.5rem] border border-white/10 shadow-xl">
+        <form method="GET" class="flex flex-wrap items-center gap-4">
+            <div class="flex-1 min-w-[250px] relative">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Search by name, username or email..." 
+                    class="w-full pl-12 pr-6 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-white/10 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+            </div>
+            
+            <select name="role" onchange="this.form.submit()" 
+                class="px-6 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-white/10 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+                <option value="">All Roles</option>
+                {% for role_code, role_name in roles %}
+                <option value="{{ role_code }}" {% if role_filter == role_code %}selected{% endif %}>{{ role_name }}</option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit" class="px-8 py-3.5 bg-primary text-white rounded-2xl font-black text-sm shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
+                Apply Filters
+            </button>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="glass rounded-[3rem] border border-white/10 shadow-2xl overflow-hidden">
+        <div class="overflow-x-auto p-6 lg:p-10">
+            <table class="w-full text-left border-separate border-spacing-y-4">
+                <thead>
+                    <tr class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                        <th class="px-6 py-4">User</th>
+                        <th class="px-6 py-4">Role</th>
+                        <th class="px-6 py-4">Status</th>
+                        <th class="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="group hover:bg-white/5 transition-all duration-300">
+                        <td class="px-6 py-4 bg-white/5 rounded-l-[2rem] border-y border-l border-white/5">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-lg">
+                                    {{ u.username|first|upper }}
+                                </div>
+                                <div>
+                                    <p class="font-black text-slate-900 dark:text-white">{{ u.get_full_name|default:u.username }}</p>
+                                    <p class="text-xs font-medium text-slate-500">{{ u.email|default:"No email" }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 bg-white/5 border-y border-white/5">
+                            <span class="px-4 py-1.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[10px] font-black uppercase tracking-widest">
+                                {{ u.role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 bg-white/5 border-y border-white/5">
+                            {% if u.is_active %}
+                            <span class="flex items-center gap-1.5 text-emerald-500 font-black text-[10px] uppercase tracking-widest">
+                                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                Active
+                            </span>
+                            {% else %}
+                            <span class="flex items-center gap-1.5 text-red-500 font-black text-[10px] uppercase tracking-widest">
+                                <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                                Inactive
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 bg-white/5 rounded-r-[2rem] border-y border-r border-white/5 text-right">
+                            <a href="{% url 'edit_user_admin' u.id %}" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-primary hover:text-white transition-all shadow-sm">
+                                <span class="material-symbols-outlined text-xl">edit</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-20 text-center">
+                            <div class="flex flex-col items-center gap-4">
+                                <span class="material-symbols-outlined text-6xl text-slate-200">group_off</span>
+                                <p class="text-slate-400 font-bold">No users found matching your search.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

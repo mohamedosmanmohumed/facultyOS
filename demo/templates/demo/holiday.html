@@ -1,0 +1,52 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Holiday / Year Ended | FacultyOS{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center p-6">
+    <div class="max-w-2xl w-full glass p-12 rounded-[3rem] border border-white/20 shadow-2xl text-center space-y-8 relative overflow-hidden">
+        <!-- Background decorative elements -->
+        <div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl"></div>
+
+        <div class="relative z-10">
+            <div class="w-32 h-32 bg-amber-100 dark:bg-amber-900/30 text-amber-500 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 animate-bounce">
+                <span class="material-symbols-outlined text-6xl">beach_access</span>
+            </div>
+
+            <h1 class="text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
+                Academic Break!
+            </h1>
+            
+            <p class="text-lg text-slate-500 dark:text-slate-400 mt-6 leading-relaxed">
+                The Academic Year <span class="font-bold text-primary">{{ sys_config.academic_year }}</span> has officially concluded or a holiday has been announced.
+                The Faculty of <span class="font-bold">{{ sys_config.faculty_name }}</span> wishes all students and staff a wonderful and restful break.
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 mt-12">
+                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Current Year</p>
+                    <p class="text-xl font-bold text-slate-900 dark:text-white">{{ sys_config.academic_year }}</p>
+                </div>
+                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Status</p>
+                    <p class="text-xl font-bold text-amber-500 font-bold">Holiday / Summer</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-400 mt-12">
+                The portal will be reopened by the Dean's Office once the next session begins.<br>
+                For urgent inquiries, please contact the faculty administration.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Extra CSS for the holiday page to hide the sidebar and header if we want it truly isolated -->
+<style>
+    {% if not user.role in 'DEAN,ASSISTANCE_DEAN,DEVELOPER' %}
+    /* Optionally hide navigation during holiday for students/teachers to make it feel like a hard block */
+    /* .sidebar, .header { display: none !important; } */
+    {% endif %}
+</style>
+{% endblock %}

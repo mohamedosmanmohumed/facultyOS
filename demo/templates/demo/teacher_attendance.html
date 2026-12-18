@@ -1,0 +1,252 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Take Attendance | FacultyOS{% endblock %}
+{% block header_title %}Take Attendance{% endblock %}
+
+{% block extra_head %}
+<style>
+    .student-row { transition: all 0.2s; }
+    .student-row:hover { background: rgba(99, 102, 241, 0.03); }
+    .status-btn {
+        width: 48px; height: 48px;
+        border-radius: 16px;
+        font-weight: 900;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .status-btn.present {
+        background: #10b981;
+        color: white;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    .status-btn.absent {
+        background: #ef4444;
+        color: white;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+    .status-btn.late {
+        background: #f59e0b;
+        color: white;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+    .status-btn.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .lock-overlay {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(4px);
+    }
+    .dark .lock-overlay {
+        background: rgba(15, 23, 42, 0.8);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="glass p-6 sm:p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
+        <div class="relative z-10">
+            <a href="{% url 'teacher_schedule' %}" class="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-primary font-bold mb-4 transition-colors">
+                <span class="material-symbols-outlined text-lg">arrow_back</span> Back to Schedule
+            </a>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-2">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <span class="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-lg">{{ session.course.code }}</span>
+                        <span class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-black uppercase tracking-widest rounded-lg">{{ session.classroom.name }}</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-900 dark:text-white">{{ session.course.name }}</h2>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium">
+                        <span class="material-symbols-outlined text-sm align-middle">calendar_today</span>
+                        {{ target_date|date:"l, F d, Y" }} &bull;
+                        {{ session.start_time|time:"H:i" }} — {{ session.end_time|time:"H:i" }}
+                    </p>
+                </div>
+
+                <!-- Status Badge -->
+                <div class="flex-shrink-0">
+                    {% if is_locked %}
+                    <div class="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-500/10 text-red-600 rounded-2xl">
+                        <span class="material-symbols-outlined">lock</span>
+                        <span class="font-black text-sm">Locked</span>
+                    </div>
+                    {% elif can_edit %}
+                        {% if is_dean_unlocked %}
+                        <div class="flex flex-col items-end gap-1">
+                            <div class="flex items-center gap-2 px-4 py-2 bg-amber-500 text-white shadow-lg shadow-amber-500/30 rounded-2xl">
+                                <span class="material-symbols-outlined animate-spin-slow">timer</span>
+                                <span class="font-black text-sm" id="teacher-countdown" data-seconds="{{ dean_unlock_remaining }}">--:--</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Time Remaining</span>
+                        </div>
+                        {% else %}
+                        <div class="flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 rounded-2xl">
+                            <span class="material-symbols-outlined">edit_note</span>
+                            <span class="font-black text-sm">Open for Attendance</span>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                    <div class="flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-500/10 text-amber-600 rounded-2xl">
+                        <span class="material-symbols-outlined">schedule</span>
+                        <span class="font-black text-sm">Outside Time Window</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if not can_edit and not is_locked %}
+    <!-- Time Window Info -->
+    <div class="glass p-6 rounded-[2rem] border border-amber-200/30 bg-amber-50/10">
+        <div class="flex items-start gap-4">
+            <span class="material-symbols-outlined text-3xl text-amber-500">timer</span>
+            <div>
+                <h4 class="font-black text-slate-900 dark:text-white">Attendance Window</h4>
+                <p class="text-sm text-slate-500 mt-1">
+                    Attendance can be taken from <strong>{{ unlock_time|time:"H:i" }}</strong> to <strong>{{ lock_time|time:"H:i" }}</strong> (5 min before session starts, up to 10 min after it ends).
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Student Roster -->
+    <form method="post" id="attendanceForm">
+        {% csrf_token %}
+        <div class="glass rounded-[2.5rem] border border-white/10 shadow-2xl overflow-hidden relative">
+            {% if not can_edit %}
+            <div class="lock-overlay absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[2.5rem]">
+                <span class="material-symbols-outlined text-6xl text-slate-300 dark:text-slate-700 mb-3">
+                    {% if is_locked %}lock{% else %}schedule{% endif %}
+                </span>
+                <p class="text-lg font-black text-slate-400">
+                    {% if is_locked %}Attendance has been submitted and locked{% else %}Not within the attendance window{% endif %}
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Table Header -->
+            <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white">Student Roster</h3>
+                    <p class="text-sm text-slate-500">{{ student_records|length }} students • Click P to mark Absent</p>
+                </div>
+                <div class="flex items-center gap-4 text-sm font-bold">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500"></span> Present</span>
+                    {% if att_session and att_session.allow_teacher_late %}
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-500"></span> Late</span>
+                    {% endif %}
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-500"></span> Absent</span>
+                </div>
+            </div>
+
+            <!-- Students List -->
+            <div class="divide-y divide-slate-100 dark:divide-slate-800/50">
+                {% for item in student_records %}
+                <div class="student-row flex items-center justify-between px-6 py-4 gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black flex-shrink-0">
+                            {{ forloop.counter }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-900 dark:text-white truncate">{{ item.student.user.get_full_name }}</p>
+                            <p class="text-xs text-slate-400 font-medium">ID: {{ item.student.student_id }}</p>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="student_{{ item.student.id }}" id="status_{{ item.student.id }}" value="{{ item.status }}">
+                    <button type="button" 
+                            class="status-btn {% if item.status == 'P' %}present{% elif item.status == 'L' %}late{% else %}absent{% endif %} {% if not can_edit %}disabled{% endif %}"
+                            {% if can_edit %}onclick="toggleStatus({{ item.student.id }})"{% endif %}
+                            id="btn_{{ item.student.id }}">
+                        <span id="label_{{ item.student.id }}">{{ item.status }}</span>
+                    </button>
+                </div>
+                {% empty %}
+                <div class="py-16 text-center">
+                    <span class="material-symbols-outlined text-5xl text-slate-200">group_off</span>
+                    <p class="mt-3 text-slate-400 font-bold">No students enrolled in this classroom.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Submit -->
+            {% if can_edit and student_records %}
+            <div class="p-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <p class="text-sm text-slate-500">
+                    <span class="material-symbols-outlined text-sm align-middle text-amber-500">warning</span>
+                    Submitting will <strong>lock</strong> the attendance. Contact the Dean to unlock if needed.
+                </p>
+                <button type="submit" 
+                        class="px-8 py-3 bg-primary text-white rounded-2xl font-black shadow-xl shadow-primary/20 hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-2"
+                        onclick="return confirm('Are you sure you want to submit? This will lock the attendance.')">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Submit Attendance
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const allowTeacherLate = {% if att_session and att_session.allow_teacher_late %}true{% else %}false{% endif %};
+function toggleStatus(studentId) {
+    const input = document.getElementById('status_' + studentId);
+    const btn = document.getElementById('btn_' + studentId);
+    const label = document.getElementById('label_' + studentId);
+    
+    if (input.value === 'P') {
+        if (allowTeacherLate) {
+            input.value = 'L';
+            btn.classList.remove('present');
+            btn.classList.add('late');
+            label.textContent = 'L';
+        } else {
+            input.value = 'A';
+            btn.classList.remove('present');
+            btn.classList.add('absent');
+            label.textContent = 'A';
+        }
+    } else if (input.value === 'L') {
+        input.value = 'A';
+        btn.classList.remove('late');
+        btn.classList.add('absent');
+        label.textContent = 'A';
+    } else {
+        input.value = 'P';
+        btn.classList.remove('absent');
+        btn.classList.add('present');
+        label.textContent = 'P';
+    }
+}
+
+// Teacher Countdown Timer
+const countdownEl = document.getElementById('teacher-countdown');
+if (countdownEl) {
+    let seconds = parseInt(countdownEl.dataset.seconds);
+    function updateTeacherTimer() {
+        if (seconds <= 0) {
+            location.reload();
+            return;
+        }
+        const min = Math.floor(seconds / 60);
+        const sec = seconds % 60;
+        countdownEl.textContent = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+        seconds--;
+        setTimeout(updateTeacherTimer, 1000);
+    }
+    updateTeacherTimer();
+}
+
+</script>
+{% endblock %}

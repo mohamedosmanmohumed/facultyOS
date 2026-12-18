@@ -1,0 +1,468 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Student Dashboard | FacultyOS{% endblock %}
+{% block header_title %}Student Learning Portal{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12">
+    <!-- Welcome Header -->
+    <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-indigo-600 to-violet-700 p-8 lg:p-12 text-white shadow-2xl shadow-indigo-500/20">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div class="space-y-4 max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold border border-white/10 uppercase tracking-widest">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Student Portal Active
+                </div>
+                <h2 class="text-4xl lg:text-5xl font-black tracking-tight">Welcome back, <br/><span class="text-indigo-200">{{ user.get_full_name|default:user.username }}!</span></h2>
+                <p class="text-indigo-100/80 text-lg font-medium leading-relaxed">
+                    Track your academic progress, join your classes, and manage your schedule all in one place.
+                </p>
+            </div>
+            
+            <!-- Quick Stats Card -->
+            <div class="flex flex-wrap gap-4">
+                <div class="glass !bg-white/10 backdrop-blur-xl border-white/20 p-6 rounded-3xl min-w-[160px] text-center">
+                    <p class="text-3xl font-black mb-1">{% if attendance_data %}{{ attendance_data.overall_percentage }}{% else %}0{% endif %}%</p>
+                    <p class="text-[10px] font-bold text-indigo-200 uppercase tracking-wider">Attendance</p>
+                </div>
+                <div class="glass !bg-white/10 backdrop-blur-xl border-white/20 p-6 rounded-3xl min-w-[160px] text-center">
+                    <p class="text-3xl font-black mb-1">A+</p>
+                    <p class="text-[10px] font-bold text-indigo-200 uppercase tracking-wider">Current Grade</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decorative elements -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Upcoming Exam Notification Alert -->
+    {% if upcoming_exam %}
+    <div class="glass animate-in slide-in-from-top-4 duration-700 p-6 rounded-[2rem] bg-gradient-to-r from-amber-500/10 via-amber-600/15 to-amber-500/10 border border-amber-500/20 shadow-xl shadow-amber-500/5 relative overflow-hidden group">
+        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-6">
+                <div class="w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/40 shrink-0 animate-bounce-slow">
+                    <span class="material-symbols-outlined text-3xl font-black">notification_important</span>
+                </div>
+                <div>
+                    <h4 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">Upcoming Examination Reminder!</h4>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium">
+                        Your <span class="text-amber-600 font-black">{{ upcoming_exam.course.name }}</span> exam is scheduled for 
+                        <span class="text-slate-900 dark:text-white font-black underline">{{ upcoming_exam.date|date:"l, F jS" }}</span>.
+                    </p>
+                </div>
+            </div>
+            <a href="{% url 'my_exams' %}" class="flex items-center gap-2 px-8 py-4 bg-slate-900 hover:bg-black text-white rounded-2xl font-black transition-all shadow-xl active:scale-95 shrink-0">
+                View Schedule
+                <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
+            </a>
+        </div>
+        <!-- Light flare effect -->
+        <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Current Academic Progress -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Current Phase -->
+            <div class="glass p-8 rounded-[2rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
+                    <span class="material-symbols-outlined text-indigo-600">auto_stories</span>
+                    Current Phase
+                </h3>
+                <div class="space-y-6">
+                    <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-800">
+                        <p class="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Academic Year</p>
+                        <p class="text-xl font-black text-slate-900 dark:text-white">{{ sys_config.academic_year }}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-violet-50 dark:bg-violet-900/10 border border-violet-100 dark:border-violet-800">
+                        <p class="text-[10px] font-black text-violet-400 uppercase tracking-widest mb-1">Active Semester</p>
+                        <p class="text-xl font-black text-slate-900 dark:text-white">{{ current_semester.name|default:"Not Started" }}</p>
+                    </div>
+                </div>
+                <!-- Progress graphic -->
+                <div class="absolute -bottom-10 -right-10 opacity-5 dark:opacity-10 scale-150 rotate-12">
+                    <span class="material-symbols-outlined text-9xl">school</span>
+                </div>
+            </div>
+
+            <!-- Attendance Overview Chart -->
+            {% if attendance_data %}
+            <div class="glass p-8 rounded-[2rem] border border-white/20 shadow-xl relative overflow-hidden">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
+                    <span class="material-symbols-outlined text-emerald-500">donut_large</span>
+                    Attendance Overview
+                </h3>
+                
+                <div class="relative flex flex-col items-center">
+                    <div class="w-48 h-48 mb-6">
+                        <canvas id="overallAttendanceChart"></canvas>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-2 w-full">
+                        <div class="text-center p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-500/10">
+                            <p class="text-[8px] font-black text-emerald-600 uppercase mb-1">Present</p>
+                            <p class="text-lg font-black text-slate-900 dark:text-white">{{ attendance_data.overall_totals.presents }}</p>
+                        </div>
+                        <div class="text-center p-2 rounded-xl bg-amber-50 dark:bg-amber-500/5 border border-amber-500/10">
+                            <p class="text-[8px] font-black text-amber-600 uppercase mb-1">Late</p>
+                            <p class="text-lg font-black text-slate-900 dark:text-white">{{ attendance_data.overall_totals.lates }}</p>
+                        </div>
+                        <div class="text-center p-2 rounded-xl bg-red-50 dark:bg-red-500/5 border border-red-500/10">
+                            <p class="text-[8px] font-black text-red-600 uppercase mb-1">Absent</p>
+                            <p class="text-lg font-black text-slate-900 dark:text-white">{{ attendance_data.overall_totals.absences }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Exam Tracking -->
+        <div class="lg:col-span-2">
+            <div class="glass p-8 rounded-[2rem] border border-white/20 shadow-xl h-full overflow-hidden relative">
+                <div class="flex justify-between items-center mb-8 relative z-10">
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                        <span class="material-symbols-outlined text-amber-500">alarm_on</span>
+                        My Exam Schedule
+                    </h3>
+                    {% if current_semester %}
+                    <span class="px-4 py-1.5 rounded-full bg-amber-500/10 text-[10px] font-black text-amber-600 border border-amber-500/20 uppercase tracking-widest">
+                        {{ current_semester.name }}
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-4 relative z-10">
+                    {% for exam in exams %}
+                    <div class="flex items-center gap-6 p-5 rounded-[1.5rem] bg-white dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 hover:shadow-lg transition-all group">
+                        <!-- Date Badge -->
+                        <div class="flex flex-col items-center justify-center w-20 h-20 rounded-[1.2rem] {% if exam.exam_type == 'MID' %}bg-blue-50 text-blue-600{% else %}bg-emerald-50 text-emerald-600{% endif %} font-black shrink-0 shadow-inner">
+                            <span class="text-[10px] uppercase opacity-60">{{ exam.date|date:"M" }}</span>
+                            <span class="text-2xl leading-none">{{ exam.date|date:"d" }}</span>
+                            <span class="text-[8px] uppercase opacity-60">{{ exam.date|date:"l" }}</span>
+                        </div>
+
+                        <!-- Details -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.5 rounded-md {% if exam.exam_type == 'MID' %}bg-blue-500/10 text-blue-600{% else %}bg-emerald-500/10 text-emerald-600{% endif %} text-[9px] font-black uppercase tracking-tighter">
+                                    {{ exam.get_exam_type_display }}
+                                </span>
+                                <span class="text-[10px] text-slate-400 font-bold">{{ exam.start_time|time:"H:i" }} - {{ exam.end_time|time:"H:i" }}</span>
+                            </div>
+                            <h4 class="text-lg font-black text-slate-900 dark:text-white truncate">{{ exam.course.name }}</h4>
+                            <p class="text-xs text-slate-500 font-medium flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">location_on</span>
+                                {{ exam.classroom.name }}
+                            </p>
+                        </div>
+                        
+                        <!-- Status icon -->
+                        <div class="hidden sm:flex w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 items-center justify-center text-slate-300 group-hover:text-indigo-500 transition-colors">
+                            <span class="material-symbols-outlined">chevron_right</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="flex flex-col items-center justify-center py-12 text-center">
+                        <div class="w-16 h-16 bg-slate-50 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
+                            <span class="material-symbols-outlined text-3xl text-slate-300">event_busy</span>
+                        </div>
+                        <p class="text-slate-500 font-bold">No exams scheduled for your class yet.</p>
+                        {% if current_semester.mid_exam_start %}
+                        <p class="text-[10px] text-slate-400 mt-2 font-medium uppercase tracking-widest">
+                            Stay tuned for the {{ current_semester.name }} official timetable.
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Background decoration -->
+                <div class="absolute -bottom-12 -right-12 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Quick Menu -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+        <!-- Course Outlines -->
+        <a href="{% url 'my_courses' %}" class="glass group p-6 rounded-[2rem] border border-indigo-500/20 bg-indigo-500/5 hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/10 transition-all cursor-pointer block">
+            <div class="w-14 h-14 bg-indigo-500 text-white rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110 shadow-lg shadow-indigo-500/20">
+                <span class="material-symbols-outlined text-3xl">auto_stories</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Curriculum</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">View outlines & lesson plans.</p>
+            <div class="flex items-center gap-2 text-indigo-600 font-bold text-sm">
+                Open View
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </div>
+        </a>
+
+        <!-- Schedule -->
+        <div onclick="document.getElementById('scheduleModal').classList.remove('hidden')" class="glass group p-6 rounded-[2rem] border hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-500/10 transition-all cursor-pointer">
+            <div class="w-14 h-14 bg-violet-500/10 text-violet-600 rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110">
+                <span class="material-symbols-outlined text-3xl">calendar_month</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Timetable</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">Your weekly academic schedule.</p>
+            <div class="flex items-center gap-2 text-violet-600 font-bold text-sm">
+                Open View
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </div>
+        </div>
+
+        <!-- Attendance -->
+        <a href="{% url 'my_attendance' %}" class="glass group p-6 rounded-[2rem] border hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/10 transition-all cursor-pointer block">
+            <div class="w-14 h-14 bg-emerald-500/10 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110">
+                <span class="material-symbols-outlined text-3xl">fact_check</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Attendance</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">Track your daily presence.</p>
+            <div class="flex items-center gap-2 text-emerald-600 font-bold text-sm">
+                Full Report
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </div>
+        </a>
+
+        <!-- Shift Selection (Holiday Period Only) -->
+        {% if config.is_holiday and config.enable_shift_selection %}
+        
+        <!-- Check if student is Fresh and has shift requests -->
+        {% if user.student_profile.classroom.level.name == 'Freshman' %}
+            {% with user_shift_requests=user.student_profile.shiftrequest_set.all %}
+            {% if user_shift_requests %}
+                <div class="glass p-6 rounded-[2rem] border border-indigo-200 bg-indigo-50/10 mb-6">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 bg-indigo-500 text-white rounded-2xl flex items-center justify-center">
+                            <span class="material-symbols-outlined text-2xl">schedule</span>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-indigo-600 mb-2">Your Shift Request Status</h4>
+                            {% for request in user_shift_requests %}
+                                {% if request.status == 'PENDING' %}
+                                    <div class="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200">
+                                        <span class="material-symbols-outlined text-amber-600">hourglass_empty</span>
+                                        <div>
+                                            <strong>Pending:</strong> {{ request.get_requested_shift_display }} shift
+                                                <br><small>{{ request.created_at|date:"M d, Y" }}</small>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {% if request.status == 'APPROVED' %}
+                                    <div class="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200">
+                                        <span class="material-symbols-outlined text-emerald-600">check_circle</span>
+                                        <div>
+                                            <strong>Approved:</strong> {{ request.get_requested_shift_display }} shift
+                                                <br><small>{{ request.approved_at|date:"M d, Y" }}</small>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {% if request.status == 'REJECTED' %}
+                                    <div class="flex items-center gap-2 p-3 bg-rose-50 dark:bg-rose-900/20 rounded-lg border border-rose-200">
+                                        <span class="material-symbols-outlined text-rose-600">cancel</span>
+                                        <div>
+                                            <strong>Rejected:</strong> {{ request.get_requested_shift_display }} shift
+                                                <br><small>{{ request.approved_at|date:"M d, Y" }}</small>
+                                                {% if request.rejection_reason %}
+                                                <br><em>Reason: {{ request.rejection_reason }}</em>
+                                                {% endif %}
+                                            </div>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                            
+                            {% if user_shift_requests|length > 0 and user_shift_requests.0.status == "PENDING" %}
+                                <div class="mt-4 p-4 bg-amber-100 dark:bg-amber-900/10 rounded-lg border border-amber-200">
+                                    <p class="text-sm text-amber-800 dark:text-amber-200 font-medium">
+                                        <strong>📋 Instructions:</strong> Your shift request is being reviewed by the dean. You will be notified once a decision is made.
+                                    </p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <!-- No shift requests yet - show selection option -->
+                <a href="{% url 'shift_selection' %}" class="glass group p-6 rounded-[2rem] border hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/10 transition-all cursor-pointer block relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-bl-2xl flex items-center justify-center">
+                        <span class="material-symbols-outlined text-2xl text-indigo-600 animate-pulse">notifications_active</span>
+                    </div>
+                    <div class="w-14 h-14 bg-indigo-500/10 text-indigo-600 rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110">
+                        <span class="material-symbols-outlined text-3xl">schedule</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Shift Selection</h3>
+                    <div class="space-y-4">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">Choose your preferred shift for next year.</p>
+                        
+                        <div class="p-4 bg-indigo-50 dark:bg-indigo-900/10 rounded-lg border border-indigo-200">
+                            <h4 class="text-lg font-bold text-indigo-600 mb-2">📋 Instructions for Fresh Students:</h4>
+                            <ul class="text-sm text-slate-600 dark:text-slate-400 space-y-2">
+                                <li class="flex items-start gap-2">
+                                    <span class="text-indigo-600 font-bold">1.</span>
+                                    <span>Choose between <strong>Morning</strong> (8:30 AM - 1:00 PM) or <strong>Afternoon</strong> (2:00 PM - 6:00 PM) shift</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-indigo-600 font-bold">2.</span>
+                                    <span>Provide a valid reason for your choice (work, family, transport, etc.)</span>
+                                </li>
+                                {% if config.require_work_document %}
+                                <li class="flex items-start gap-2">
+                                    <span class="text-indigo-600 font-bold">3.</span>
+                                    <span>If choosing <strong>Afternoon</strong> shift, you must upload a work verification document</span>
+                                </li>
+                                {% endif %}
+                                <li class="flex items-start gap-2">
+                                    <span class="text-indigo-600 font-bold">4.</span>
+                                    <span>Submit your request and wait for dean approval</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 text-indigo-600 font-bold text-sm">
+                        Select Your Shift Now
+                    </div>
+                </a>
+            {% endif %}
+            {% endwith %}
+        {% endif %}
+{% endif %}
+
+        <!-- Assessments -->
+        <a href="{% url 'my_assessments' %}" class="glass group p-6 rounded-[2rem] border hover:border-amber-500/50 hover:shadow-xl hover:shadow-amber-500/10 transition-all cursor-pointer block">
+            <div class="w-14 h-14 bg-amber-500/10 text-amber-600 rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110">
+                <span class="material-symbols-outlined text-3xl">assignment</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Submissions</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">Ongoing tasks & assignments.</p>
+            <div class="flex items-center gap-2 text-amber-600 font-bold text-sm">
+                Submit Work
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </div>
+        </a>
+
+        <!-- Segmented Details -->
+        <a href="{% url 'segmented_assessments' %}" class="glass group p-6 rounded-[2rem] border border-primary/20 bg-primary/5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition-all cursor-pointer block">
+            <div class="w-14 h-14 bg-primary text-white rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110 shadow-lg shadow-primary/20">
+                <span class="material-symbols-outlined text-3xl">analytics</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Detailed Grades</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">Full breakdown of earned marks.</p>
+            <div class="flex items-center gap-2 text-primary font-bold text-sm">
+                Open Analysis
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Schedule Modal -->
+<div id="scheduleModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="document.getElementById('scheduleModal').classList.add('hidden')"></div>
+    <div class="absolute inset-y-0 right-0 w-full max-w-xl bg-white dark:bg-slate-900 shadow-2xl animate-in slide-in-from-right duration-300">
+        <div class="flex flex-col h-full">
+            <div class="p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
+                <div>
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Weekly Timetable</h3>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">{{ user.studentprofile.classroom.name }}</p>
+                </div>
+                <button onclick="document.getElementById('scheduleModal').classList.add('hidden')" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <span class="material-symbols-outlined text-slate-400">close</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8 space-y-8">
+                {% for day_code, day_name in work_days_names %}
+                <div class="space-y-4">
+                    <h4 class="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] border-b border-indigo-500/10 pb-2">{{ day_name }}</h4>
+                    <div class="grid gap-3">
+                        {% for session in sessions %}
+                            {% if session.day_of_week == day_code %}
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between group hover:border-indigo-500/30 transition-all">
+                                <div class="flex items-center gap-4">
+                                    <div class="text-center shrink-0">
+                                        <p class="text-sm font-black text-slate-900 dark:text-white leading-none">{{ session.start_time|time:"H:i" }}</p>
+                                        <p class="text-[8px] text-slate-400 font-bold uppercase mt-1">Session {{ session.session_number }}</p>
+                                    </div>
+                                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
+                                    <div>
+                                        <p class="font-bold text-slate-800 dark:text-slate-200">{{ session.course.name }}</p>
+                                        <p class="text-[10px] text-slate-500 font-medium">{{ session.teacher.first_name }} | {{ session.classroom.name }}</p>
+                                    </div>
+                                </div>
+                                <span class="material-symbols-outlined text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">school</span>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not sessions %}
+                <div class="flex flex-col items-center justify-center py-20 text-center text-slate-400">
+                    <span class="material-symbols-outlined text-6xl opacity-20 mb-4">calendar_today</span>
+                    <p class="font-bold">Your timetable is currently empty.</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="p-8 border-t border-slate-100 dark:border-slate-800 bg-slate-50/30">
+                <p class="text-[10px] text-center text-slate-400 font-bold uppercase tracking-widest">
+                    Faculty Academic Lifecycle Management System
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% if attendance_data %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('overallAttendanceChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Present', 'Late', 'Absent'],
+                datasets: [{
+                    data: [
+                        {{ attendance_data.overall_totals.presents }}, 
+                        {{ attendance_data.overall_totals.lates }}, 
+                        {{ attendance_data.overall_totals.absences }}
+                    ],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderWidth: 0,
+                    hoverOffset: 15
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) label += ': ';
+                                if (context.parsed !== undefined) label += context.parsed + ' sessions';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                animation: {
+                    animateScale: true,
+                    animateRotate: true
+                },
+                maintainAspectRatio: false
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

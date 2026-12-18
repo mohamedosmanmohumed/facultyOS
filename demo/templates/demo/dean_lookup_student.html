@@ -1,0 +1,704 @@
+{% extends 'demo/base.html' %}
+{% load static %}
+
+{% block title %}Student Analytics | FacultyOS{% endblock %}
+{% block header_title %}Student Analytics{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-7xl mx-auto pb-12">
+
+    <!-- Ultra Modern Search Header -->
+    <div class="glass p-8 sm:p-12 rounded-[3rem] border border-white/20 shadow-2xl relative overflow-hidden group">
+        <div
+            class="absolute -right-20 -top-20 w-80 h-80 bg-primary/10 rounded-full blur-[100px] group-hover:bg-primary/20 transition-colors duration-1000">
+        </div>
+        <div class="absolute -left-20 -bottom-20 w-80 h-80 bg-indigo-500/5 rounded-full blur-[100px]"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div class="max-w-xl">
+                <h2 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Lookup Student
+                </h2>
+                <p class="text-slate-500 mt-3 font-medium text-lg">Access a 360-degree view of student performance,
+                    attendance, and engagement.</p>
+
+                <form method="GET" class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <div class="relative flex-1 group/input">
+                        <span
+                            class="absolute inset-y-0 left-5 flex items-center text-slate-400 group-focus-within/input:text-primary transition-colors">
+                            <span class="material-symbols-outlined font-bold text-2xl">search</span>
+                        </span>
+                        <input type="text" name="student_id" value="{{ student_id }}" placeholder="Search Student ID..."
+                            class="w-full pl-14 pr-6 py-5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-2 border-slate-200 dark:border-slate-700 rounded-2xl focus:border-primary focus:ring-8 focus:ring-primary/10 outline-none transition-all font-black text-slate-900 dark:text-white shadow-sm placeholder:text-slate-400">
+                    </div>
+                    <button type="submit"
+                        class="px-10 py-5 bg-primary text-white rounded-2xl font-black hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group/btn">
+                        <span>Analyze Profile</span>
+                        <span
+                            class="material-symbols-outlined group-hover:translate-x-1 transition-transform">bolt</span>
+                    </button>
+                </form>
+            </div>
+
+            {% if student %}
+            <!-- Status Pill Extra -->
+            <div class="flex flex-col items-center md:items-end">
+                <div
+                    class="px-8 py-6 rounded-[2.5rem] bg-{{ overall_status.color }}-500/10 border border-{{ overall_status.color }}-500/20 text-center md:text-right shadow-lg shadow-{{ overall_status.color }}-500/5">
+                    <p
+                        class="text-[10px] font-black text-{{ overall_status.color }}-600/60 uppercase tracking-[0.2em] mb-1">
+                        Current Standing</p>
+                    <h3 class="text-2xl font-black text-{{ overall_status.color }}-600 tracking-tighter">{{ overall_status.label }}</h3>
+                    <p class="text-xs font-bold text-slate-500 mt-1 max-w-[180px] leading-relaxed">{{ overall_status.desc }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if student %}
+    <!-- Detailed Profile Dashboard -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Column: Bio & Core Info -->
+        <div class="lg:col-span-4 space-y-8">
+            <!-- Profile Card -->
+            <div class="glass p-8 rounded-[3rem] border border-white/20 shadow-xl relative overflow-hidden text-center">
+                <div class="absolute top-0 left-0 w-full h-24 bg-gradient-to-br from-primary/20 to-indigo-500/10"></div>
+
+                <div class="relative z-10 pt-4">
+                    <div class="relative inline-block group">
+                        <div
+                            class="absolute -inset-1 bg-gradient-to-r from-primary to-indigo-500 rounded-full blur opacity-40 group-hover:opacity-100 transition duration-1000 group-hover:duration-200">
+                        </div>
+                        {% if student.user.profile_picture %}
+                        <img src="{{ student.user.profile_picture.url }}"
+                            class="relative w-32 h-32 rounded-full border-4 border-white dark:border-slate-900 object-cover shadow-2xl">
+                        {% else %}
+                        <div
+                            class="relative w-32 h-32 rounded-full border-4 border-white dark:border-slate-900 bg-primary flex items-center justify-center text-4xl font-black text-white shadow-2xl">
+                            {{ student.user.first_name|first|upper }}{{ student.user.last_name|first|upper }}
+                        </div>
+                        {% endif %}
+                        <div
+                            class="absolute -bottom-2 -right-2 w-10 h-10 bg-{{ overall_status.color }}-500 border-4 border-white dark:border-slate-900 rounded-full flex items-center justify-center text-white shadow-lg">
+                            <span class="material-symbols-outlined text-[18px] font-bold">{% if is_globally_frozen %}ac_unit{% else %}verified{% endif %}</span>
+                        </div>
+                    </div>
+
+                    {% if is_globally_frozen %}
+                    <div class="mt-4 px-4 py-2 bg-rose-500/10 border border-rose-500/20 rounded-xl inline-block">
+                        <p
+                            class="text-[10px] font-black text-rose-600 uppercase tracking-widest flex items-center gap-2">
+                            <span class="material-symbols-outlined text-sm animate-pulse">ac_unit</span>
+                            System-Wide Freeze
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <h3 class="mt-6 text-2xl font-black text-slate-900 dark:text-white">{{ student.user.get_full_name }}
+                    </h3>
+                    <p class="text-xs font-black text-slate-400 uppercase tracking-[0.3em] mt-1">{{ student.student_id }}</p>
+
+                    <div class="mt-8 grid grid-cols-2 gap-4">
+                        <div
+                            class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-left">
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Level</p>
+                            <p class="font-bold text-slate-900 dark:text-white text-sm">{{ student.classroom.level.name }}</p>
+                        </div>
+                        <div
+                            class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-left">
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Shift</p>
+                            <p class="font-bold text-slate-900 dark:text-white text-sm">{{ student.classroom.get_shift_display }}</p>
+                        </div>
+                    </div>
+
+                    <div
+                        class="mt-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-left">
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Department</p>
+                        <p class="font-bold text-slate-900 dark:text-white text-sm">{{ student.department.name }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Engagement -->
+            <div class="glass p-8 rounded-[3rem] border border-white/20 shadow-xl overflow-hidden relative">
+                <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-slate-500/5 rounded-full blur-2xl"></div>
+
+                <h4
+                    class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest mb-6 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary font-bold">query_stats</span>
+                    Engagement Metrics
+                </h4>
+
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                                <span class="material-symbols-outlined">login</span>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Last Activity
+                                </p>
+                                <p class="text-sm font-bold text-slate-900 dark:text-white">
+                                    {% if usage_data.last_login %}{{ usage_data.last_login|date:"M d, H:i" }}{% else %}Never{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        {% if usage_data.last_login %}
+                        <span
+                            class="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-black rounded-lg">ONLINE</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                            <span class="material-symbols-outlined">calendar_add_on</span>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Enrollment Date
+                            </p>
+                            <p class="text-sm font-bold text-slate-900 dark:text-white">{{ usage_data.date_joined|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                            <span class="material-symbols-outlined">badge</span>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Profile Status
+                            </p>
+                            <p
+                                class="text-sm font-bold {% if usage_data.profile_complete %}text-emerald-500{% else %}text-amber-500{% endif %}">
+                                {% if usage_data.profile_complete %}Verified & Complete{% else %}Incomplete
+                                Information{% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="document.getElementById('leavesModal').classList.remove('hidden')"
+                class="w-full py-5 bg-white dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-800 rounded-[2rem] text-slate-700 dark:text-slate-200 font-black flex items-center justify-center gap-3 hover:border-primary/30 transition-all shadow-sm">
+                <span class="material-symbols-outlined text-red-500">history</span>
+                Analyze Absence Records
+            </button>
+
+            {% if is_globally_frozen %}
+            <div class="w-full p-6 bg-rose-500/5 border-2 border-rose-500/20 rounded-[2.5rem] space-y-3">
+                <div class="flex items-center gap-2 text-rose-600">
+                    <span class="material-symbols-outlined font-bold">warning</span>
+                    <p class="text-xs font-black uppercase tracking-widest">Global Pause Active</p>
+                </div>
+                <p class="text-[11px] text-slate-500 font-bold leading-relaxed">
+                    Attendance tracking is currently frozen system-wide. This student's percentages will remain static
+                    until the Dean reactivates the system.
+                </p>
+                <div class="pt-2">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Frozen Since</p>
+                    <p class="text-xs font-bold text-slate-900 dark:text-white">{{ active_global_freeze.start_date|date:"F d, Y" }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Results & History -->
+        <div class="lg:col-span-8 space-y-8">
+
+            <!-- Academic Performance Tabs -->
+            <div x-data="{ tab: 'academic' }" class="space-y-8">
+                <div class="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/50 rounded-3xl w-fit">
+                    <button @click="tab = 'academic'"
+                        :class="tab === 'academic' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'"
+                        class="px-8 py-3 rounded-2xl font-black text-sm transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">school</span>
+                        Academic
+                    </button>
+                    <button @click="tab = 'attendance'"
+                        :class="tab === 'attendance' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'"
+                        class="px-8 py-3 rounded-2xl font-black text-sm transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">event_available</span>
+                        Attendance
+                    </button>
+                </div>
+
+                <!-- Academic Panel -->
+                <div x-show="tab === 'academic'" x-transition class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for course in academic_data %}
+                        <div
+                            class="glass p-8 rounded-[3rem] border border-white/10 shadow-xl group hover:border-primary/30 transition-all">
+                            <div class="flex justify-between items-start mb-6">
+                                <div>
+                                    <span
+                                        class="text-[10px] font-black text-primary uppercase tracking-widest bg-primary/5 px-2 py-1 rounded-lg">{{ course.course.code }}</span>
+                                    <h5 class="text-xl font-black text-slate-900 dark:text-white mt-1 leading-tight">{{ course.course.name }}</h5>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-2xl font-black text-slate-900 dark:text-white tracking-tighter">{{ course.overall_percentage }}%</div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total
+                                        Grade</p>
+                                    <p class="text-xs font-bold text-slate-500 mt-0.5">{{ course.total_earned|floatformat:1 }} / {{ course.total_max|floatformat:0 }} pts
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full mb-8 overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-primary to-indigo-500 rounded-full transition-all duration-1000"
+                                    style="width: {{ course.overall_percentage }}%"></div>
+                            </div>
+
+                            <!-- Segments Accordion -->
+                            <div class="space-y-3">
+
+                                <!-- Show each seg type only if it has items -->
+                                {% if course.segments.QUIZ.max > 0 %}
+                                <div x-data="{open:false}"
+                                    class="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                                    <button @click="open = !open"
+                                        class="w-full flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                        <div class="flex items-center gap-3">
+                                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                            <span
+                                                class="text-sm font-black text-slate-700 dark:text-white">Quizzes</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-sm font-black text-slate-900 dark:text-white">{{ course.segments.QUIZ.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ course.segments.QUIZ.max|floatformat:0 }}</span></span>
+                                            <span
+                                                class="text-[10px] font-black {% if course.segments.QUIZ.percentage >= 50 %}text-emerald-500{% else %}text-red-500{% endif %}">{{ course.segments.QUIZ.percentage }}%</span>
+                                            <span class="material-symbols-outlined text-slate-400 text-[18px]"
+                                                x-text="open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></span>
+                                        </div>
+                                    </button>
+                                    <div x-show="open" x-transition
+                                        class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {% for item in course.segments.QUIZ.items %}
+                                        <div class="flex items-center justify-between px-5 py-3">
+                                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ item.name }}</span>
+                                            <div class="flex items-center gap-3">
+                                                <span
+                                                    class="text-sm font-black {% if item.is_graded %}text-slate-900 dark:text-white{% else %}text-slate-400{% endif %}">
+                                                    {{ item.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ item.max|floatformat:0 }}</span>
+                                                </span>
+                                                {% if not item.is_graded %}
+                                                <span
+                                                    class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 text-[9px] font-black uppercase rounded-md">Not
+                                                    Graded</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                {% if course.segments.ASSIGNMENT.max > 0 %}
+                                <div x-data="{open:false}"
+                                    class="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                                    <button @click="open = !open"
+                                        class="w-full flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                        <div class="flex items-center gap-3">
+                                            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                                            <span
+                                                class="text-sm font-black text-slate-700 dark:text-white">Assignments</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-sm font-black text-slate-900 dark:text-white">{{ course.segments.ASSIGNMENT.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ course.segments.ASSIGNMENT.max|floatformat:0 }}</span></span>
+                                            <span
+                                                class="text-[10px] font-black {% if course.segments.ASSIGNMENT.percentage >= 50 %}text-emerald-500{% else %}text-red-500{% endif %}">{{ course.segments.ASSIGNMENT.percentage }}%</span>
+                                            <span class="material-symbols-outlined text-slate-400 text-[18px]"
+                                                x-text="open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></span>
+                                        </div>
+                                    </button>
+                                    <div x-show="open" x-transition
+                                        class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {% for item in course.segments.ASSIGNMENT.items %}
+                                        <div class="flex items-center justify-between px-5 py-3">
+                                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{
+                                                item.name }}</span>
+                                            <div class="flex items-center gap-3">
+                                                <span
+                                                    class="text-sm font-black {% if item.is_graded %}text-slate-900 dark:text-white{% else %}text-slate-400{% endif %}">
+                                                    {{ item.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ item.max|floatformat:0 }}</span>
+                                                </span>
+                                                {% if not item.is_graded %}
+                                                <span
+                                                    class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 text-[9px] font-black uppercase rounded-md">Not
+                                                    Graded</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                {% if course.segments.MID_EXAM.max > 0 %}
+                                <div x-data="{open:false}"
+                                    class="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                                    <button @click="open = !open"
+                                        class="w-full flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                        <div class="flex items-center gap-3">
+                                            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                                            <span
+                                                class="text-sm font-black text-slate-700 dark:text-white">Mid-Term</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-sm font-black text-slate-900 dark:text-white">{{ course.segments.MID_EXAM.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ course.segments.MID_EXAM.max|floatformat:0 }}</span></span>
+                                            <span
+                                                class="text-[10px] font-black {% if course.segments.MID_EXAM.percentage >= 50 %}text-emerald-500{% else %}text-red-500{% endif %}">{{ course.segments.MID_EXAM.percentage }}%</span>
+                                            <span class="material-symbols-outlined text-slate-400 text-[18px]"
+                                                x-text="open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></span>
+                                        </div>
+                                    </button>
+                                    <div x-show="open" x-transition
+                                        class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {% for item in course.segments.MID_EXAM.items %}
+                                        <div class="flex items-center justify-between px-5 py-3">
+                                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{
+                                                item.name }}</span>
+                                            <div class="flex items-center gap-3">
+                                                <span
+                                                    class="text-sm font-black {% if item.is_graded %}text-slate-900 dark:text-white{% else %}text-slate-400{% endif %}">
+                                                    {{ item.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ item.max|floatformat:0 }}</span>
+                                                </span>
+                                                {% if not item.is_graded %}
+                                                <span
+                                                    class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 text-[9px] font-black uppercase rounded-md">Not
+                                                    Graded</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                {% if course.segments.FINAL_EXAM.max > 0 %}
+                                <div x-data="{open:false}"
+                                    class="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                                    <button @click="open = !open"
+                                        class="w-full flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                        <div class="flex items-center gap-3">
+                                            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                                            <span class="text-sm font-black text-slate-700 dark:text-white">Final
+                                                Exam</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-sm font-black text-slate-900 dark:text-white">{{ course.segments.FINAL_EXAM.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ course.segments.FINAL_EXAM.max|floatformat:0 }}</span></span>
+                                            <span
+                                                class="text-[10px] font-black {% if course.segments.FINAL_EXAM.percentage >= 50 %}text-emerald-500{% else %}text-red-500{% endif %}">{{ course.segments.FINAL_EXAM.percentage }}%</span>
+                                            <span class="material-symbols-outlined text-slate-400 text-[18px]"
+                                                x-text="open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></span>
+                                        </div>
+                                    </button>
+                                    <div x-show="open" x-transition
+                                        class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {% for item in course.segments.FINAL_EXAM.items %}
+                                        <div class="flex items-center justify-between px-5 py-3">
+                                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{
+                                                item.name }}</span>
+                                            <div class="flex items-center gap-3">
+                                                <span
+                                                    class="text-sm font-black {% if item.is_graded %}text-slate-900 dark:text-white{% else %}text-slate-400{% endif %}">
+                                                    {{ item.earned|floatformat:1 }}<span class="text-slate-400 font-medium text-xs">/{{ item.max|floatformat:0 }}</span>
+                                                </span>
+                                                {% if not item.is_graded %}
+                                                <span
+                                                    class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 text-[9px] font-black uppercase rounded-md">Not
+                                                    Graded</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+
+                                {% if course.segments.QUIZ.max == 0 and course.segments.ASSIGNMENT.max == 0 and course.segments.MID_EXAM.max == 0 and course.segments.FINAL_EXAM.max == 0 %}
+                                <p class="text-center text-sm font-medium text-slate-400 py-4">No assessments scheduled
+                                    for this course yet.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div
+                            class="col-span-full py-16 text-center glass rounded-[3rem] border border-slate-100 dark:border-slate-800 flex flex-col items-center">
+                            <span
+                                class="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-700 mb-4">analytics</span>
+                            <h4 class="text-xl font-black text-slate-900 dark:text-white">No Courses In Schedule</h4>
+                            <p class="text-slate-500 mt-2 font-medium max-w-sm">No assessments are registered for this
+                                student's classroom yet.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Attendance Panel -->
+                <div x-show="tab === 'attendance'" x-transition class="space-y-8">
+
+                    <!-- Overall Composition Chart (Mirror student view) -->
+                    {% if attendance_data.overall_totals.total > 0 %}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div
+                            class="md:col-span-1 glass p-8 rounded-[3rem] border border-white/20 shadow-xl flex flex-col items-center justify-center relative overflow-hidden">
+                            <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl">
+                            </div>
+                            <h4
+                                class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest mb-6">
+                                Attendance Composition</h4>
+                            <div class="w-48 h-48">
+                                <canvas id="deanAttendanceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div
+                            class="md:col-span-2 glass p-8 rounded-[3rem] border border-white/20 shadow-xl grid grid-cols-1 sm:grid-cols-3 gap-6">
+                            <div
+                                class="p-6 bg-emerald-500/5 rounded-3xl border border-emerald-500/10 flex flex-col justify-center">
+                                <p class="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">
+                                    Presents</p>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-4xl font-black text-emerald-600">{{ attendance_data.overall_totals.presents }}</span>
+                                    <span class="text-xs text-slate-400 font-bold">sessions</span>
+                                </div>
+                            </div>
+
+                            <div
+                                class="p-6 bg-amber-500/5 rounded-3xl border border-amber-500/10 flex flex-col justify-center">
+                                <p class="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">Lates
+                                </p>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-4xl font-black text-amber-600">{{ attendance_data.overall_totals.lates }}</span>
+                                    <span class="text-xs text-slate-400 font-bold">sessions</span>
+                                </div>
+                            </div>
+
+                            <div
+                                class="p-6 bg-red-500/5 rounded-3xl border border-red-500/10 flex flex-col justify-center">
+                                <p class="text-[10px] font-black text-red-600 uppercase tracking-widest mb-1">Absences
+                                </p>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-4xl font-black text-red-600">{{ attendance_data.overall_totals.absences }}</span>
+                                    <span class="text-xs text-slate-400 font-bold">sessions</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const ctx = document.getElementById('deanAttendanceChart').getContext('2d');
+                            new Chart(ctx, {
+                                type: 'pie',
+                                data: {
+                                    labels: ['Present', 'Late', 'Absent'],
+                                    datasets: [{
+                                        data: [
+                                            {{ attendance_data.overall_totals.presents }}, {{ attendance_data.overall_totals.lates }}, {{ attendance_data.overall_totals.absences }}
+                                        ],
+                            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                            borderWidth: 0,
+                            hoverOffset: 15
+                                    }]
+                                },
+                            options: {
+                            plugins: { legend: { display: false } },
+                            animation: { animateScale: true, animateRotate: true }
+                        }
+                            });
+                        });
+                    </script>
+                    {% endif %}
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for item in attendance_data.course_stats %}
+                        <div
+                            class="glass p-8 rounded-[3rem] border border-white/20 shadow-xl relative overflow-hidden group">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span
+                                        class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-black uppercase tracking-widest rounded-lg mb-2 inline-block">{{ item.course.code }}</span>
+                                    <h4 class="font-black text-lg text-slate-900 dark:text-white leading-tight">{{ item.course.name }}</h4>
+                                </div>
+
+                                <div class="text-right">
+                                    <div
+                                        class="text-2xl font-black {% if item.status_color == 'red' %}text-red-500{% else %}text-emerald-500{% endif %} tracking-tighter">
+                                        {{ item.percentage }}%</div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Attendance
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div
+                                class="mt-8 grid grid-cols-3 gap-2 text-center border-t border-slate-100 dark:border-slate-800/50 pt-6">
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Held
+                                    </p>
+                                    <p class="text-lg font-black text-slate-900 dark:text-white">{{ item.conducted }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                                        Present</p>
+                                    <p class="text-lg font-black text-emerald-500">{{ item.display_attended }}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                                        Absent</p>
+                                    <p
+                                        class="text-lg font-black {% if item.display_absent > 0 %}text-red-500{% else %}text-slate-400{% endif %}">
+                                        {{ item.display_absent }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="glass p-8 rounded-[3rem] border border-white/20 shadow-xl overflow-hidden">
+                <h3 class="text-xl font-black text-slate-900 dark:text-white mb-6 flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary">history_edu</span>
+                    Academic Activity Log
+                </h3>
+
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-[21px] w-0.5 bg-slate-100 dark:bg-slate-800"></div>
+
+                    <div class="space-y-6 relative z-10">
+                        {% for record in attendance_data.history|slice:":8" %}
+                        <div class="flex items-start gap-6">
+                            <div class="w-11 h-11 rounded-full flex-shrink-0 flex items-center justify-center ring-8 ring-white dark:ring-slate-900
+                                {% if record.status == 'P' %}bg-emerald-50 text-emerald-500
+                                {% elif record.status == 'L' %}bg-amber-50 text-amber-500
+                                {% else %}bg-red-50 text-red-500{% endif %}">
+                                <span class="material-symbols-outlined font-black text-[20px]">
+                                    {% if record.status == 'P' %}check_circle
+                                    {% elif record.status == 'L' %}schedule
+                                    {% else %}cancel{% endif %}
+                                </span>
+                            </div>
+                            <div class="flex-1 pb-6 border-b border-slate-50 dark:border-slate-800/50 last:border-0">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h5 class="text-sm font-black text-slate-900 dark:text-white">{{ record.course }}</h5>
+                                        <p class="text-xs font-bold text-slate-500 mt-0.5">Session {{ record.session_number }} &bull; {{ record.date|date:"D, M d" }}</p>
+                                    </div>
+                                    <span class="text-[10px] font-black uppercase tracking-widest 
+                                        {% if record.status == 'P' %}text-emerald-500
+                                        {% elif record.status == 'L' %}text-amber-500
+                                        {% else %}text-red-500{% endif %}">
+                                        {% if record.status == 'P' %}Present
+                                        {% elif record.status == 'L' %}Late
+                                        {% else %}Absent{% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-center py-8 text-slate-500 font-medium">No recent activity logs available.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    {% elif not student_id %}
+    <!-- Initial State -->
+    <div
+        class="flex flex-col items-center justify-center py-32 text-center glass rounded-[4rem] border border-white/20 shadow-xl max-w-2xl mx-auto border-dashed">
+        <div
+            class="w-40 h-40 bg-slate-50 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-8 relative">
+            <div class="absolute inset-0 bg-primary/10 rounded-full animate-ping"></div>
+            <span
+                class="material-symbols-outlined text-7xl text-slate-300 dark:text-slate-700 relative z-10">person_search</span>
+        </div>
+        <h3 class="text-2xl font-black text-slate-900 dark:text-white">Ready for Analysis</h3>
+        <p class="text-slate-500 mt-3 font-medium max-w-xs mx-auto text-lg leading-relaxed">Enter a student
+            identification number above to generate a comprehensive performance report.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Leaves History Modal -->
+{% if student %}
+<div id="leavesModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+        onclick="document.getElementById('leavesModal').classList.add('hidden')"></div>
+    <div
+        class="absolute inset-x-4 top-1/2 -translate-y-1/2 max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-[3rem] border border-white/20 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="p-8 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div
+                    class="w-14 h-14 rounded-2xl bg-red-100 dark:bg-red-500/20 text-red-500 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl font-black">event_busy</span>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white leading-tight">Absence Analytics</h3>
+                    <p class="text-sm font-bold text-slate-500">Documented leave and absence history.</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('leavesModal').classList.add('hidden')"
+                class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 transition-colors flex items-center justify-center">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="p-8 overflow-y-auto custom-scrollbar">
+            <div class="space-y-4">
+                {% for leave in attendance_data.leaves %}
+                <div
+                    class="p-6 rounded-3xl border border-red-100 dark:border-red-900/30 bg-red-50/30 dark:bg-red-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div>
+                        <span
+                            class="px-3 py-1 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded-lg mb-2 inline-block">UNEXCUSED</span>
+                        <h4 class="font-black text-lg text-slate-900 dark:text-white">{{ leave.course }}</h4>
+                        <div class="flex items-center gap-2 text-xs font-bold text-slate-500 mt-1">
+                            <span class="material-symbols-outlined text-[14px]">person</span>
+                            Teacher: {{ leave.teacher }}
+                        </div>
+                    </div>
+                    <div class="sm:text-right">
+                        <p class="text-base font-black text-slate-900 dark:text-white">{{ leave.date|date:"l, M d" }}
+                        </p>
+                        <p class="text-xs text-slate-500 font-black uppercase tracking-widest mt-0.5">Session {{ leave.session_number }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-16 text-center flex flex-col items-center">
+                    <div
+                        class="w-24 h-24 bg-emerald-50 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mb-6">
+                        <span class="material-symbols-outlined text-5xl text-emerald-500">verified</span>
+                    </div>
+                    <h4 class="text-2xl font-black text-slate-900 dark:text-white">Clean Record!</h4>
+                    <p class="text-slate-500 mt-2 font-medium max-w-xs">This student has no recorded absences in the
+                        system for this term.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+
+    .dark .glass {
+        background: rgba(15, 23, 42, 0.7);
+    }
+</style>
+{% endblock %}

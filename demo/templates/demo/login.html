@@ -1,0 +1,72 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Login | FacultyOS{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="w-full max-w-md space-y-8">
+        <!-- Logo & Header -->
+        <div class="text-center">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary to-indigo-400 text-white shadow-2xl shadow-primary/40 mb-6 rotate-3 hover:rotate-0 transition-transform duration-500">
+                <span class="material-symbols-outlined text-4xl">school</span>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-2">
+                {{ sys_config.faculty_name|default:"Faculty" }}<span class="text-primary">OS</span>
+            </h1>
+            <p class="text-slate-500 dark:text-slate-400 font-medium">Welcome back! Please enter your details.</p>
+        </div>
+
+        <!-- Login Card -->
+        <div class="glass p-8 sm:p-10 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden group">
+            <!-- Decorative background element -->
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-colors duration-500"></div>
+            
+            <form method="POST" action="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}" class="space-y-6 relative z-10">
+                {% csrf_token %}
+                <div class="space-y-2">
+                    <label for="username" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">Username</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-primary transition-colors">
+                            <span class="material-symbols-outlined">person</span>
+                        </div>
+                        <input type="text" name="username" id="username" required
+                            class="block w-full pl-12 pr-4 py-3.5 bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none placeholder:text-slate-400"
+                            placeholder="username or email">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="password" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">Password</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-primary transition-colors">
+                            <span class="material-symbols-outlined">lock</span>
+                        </div>
+                        <input type="password" name="password" id="password" required
+                            class="block w-full pl-12 pr-4 py-3.5 bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none placeholder:text-slate-400"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between px-1 text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer group">
+                        <input type="checkbox" class="w-4 h-4 rounded-lg border-slate-300 text-primary focus:ring-primary/20 transition-all">
+                        <span class="text-slate-500 dark:text-slate-400 group-hover:text-primary transition-colors">Stay logged in</span>
+                    </label>
+                    <a href="{% url 'forgot_password' %}" class="font-semibold text-primary hover:text-primary/80 transition-colors">Forgot Password?</a>
+                </div>
+
+                <button type="submit" 
+                    class="w-full bg-gradient-to-r from-primary to-indigo-600 text-white py-4 rounded-2xl font-bold shadow-xl shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 flex items-center justify-center gap-2 group/btn">
+                    <span>Sign In to System</span>
+                    <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="text-center text-slate-400 dark:text-slate-500 text-sm">
+            <p>&copy; 2026 {{ sys_config.university_name|default:"Global University" }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

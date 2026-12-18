@@ -1,0 +1,456 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Exam Schedule | FacultyOS{% endblock %}
+{% block header_title %}Exam Timetable{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .dark .glass-card {
+        background: rgba(15, 23, 42, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12">
+    <!-- Header Section -->
+    <div
+        class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden bg-gradient-to-br from-white/40 to-white/10 dark:from-slate-800/40 dark:to-slate-900/10">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/10 rounded-full text-[10px] font-black text-amber-600 uppercase tracking-widest border border-amber-500/20">
+                    {{ current_sem.name|default:"No Active Semester" }}
+                </div>
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Examination Registry</h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">Schedule mid-term and final examinations
+                    within the semester windows.</p>
+            </div>
+            {% if current_sem %}
+            <div class="flex flex-wrap items-center gap-3">
+                <div
+                    class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <form method="POST" onsubmit="return confirm('Erase all Midterm exams for this semester?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="clear_mid_exams">
+                        <button type="submit"
+                            class="px-4 py-2 hover:bg-red-500 hover:text-white text-slate-600 dark:text-slate-400 rounded-xl text-xs font-black transition-all">CLEAR
+                            MID</button>
+                    </form>
+                    <div class="w-px h-4 bg-slate-300 dark:bg-slate-600 mx-1"></div>
+                    <form method="POST" onsubmit="return confirm('Erase all Final exams for this semester?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="clear_final_exams">
+                        <button type="submit"
+                            class="px-4 py-2 hover:bg-emerald-500 hover:text-white text-slate-600 dark:text-slate-400 rounded-xl text-xs font-black transition-all">CLEAR
+                            FINAL</button>
+                    </form>
+                </div>
+                <!-- Level Filter -->
+                <form method="GET" class="flex items-center">
+                    <select name="filter_level" onchange="this.form.submit()" 
+                        class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-xs transition-all outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300">
+                        <option value="">All Levels</option>
+                        {% for level in all_levels %}
+                        <option value="{{ level.id }}" {% if filter_level_id == level.id|stringformat:"s" %}selected{% endif %}>{{ level.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="show_previous_exams" value="{{ show_previous_exams|yesno:'true,false' }}">
+                </form>
+
+                <!-- Previous Exams Toggle -->
+                <form method="GET" class="flex items-center">
+                    <input type="hidden" name="filter_level" value="{{ filter_level_id|default:'' }}">
+                    <button type="submit" name="show_previous_exams" value="{% if show_previous_exams %}false{% else %}true{% endif %}"
+                        class="flex items-center gap-2 px-4 py-2.5 {% if show_previous_exams %}bg-amber-500 text-white hover:bg-amber-600{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700{% endif %} border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-xs transition-all outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="material-symbols-outlined text-[14px]">{% if show_previous_exams %}history{% else %}today{% endif %}</span>
+                        {% if show_previous_exams %}Hide Previous{% else %}Show Previous{% endif %}
+                    </button>
+                </form>
+
+                <a href="{% url 'dean_exam_config' %}"
+                    class="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold transition-all shadow-lg shadow-indigo-600/20 active:scale-95">
+                    <span class="material-symbols-outlined">auto_fix_high</span>
+                    Open Configurator
+                </a>
+                <button onclick="openExamModal()"
+                    class="flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 rounded-2xl font-bold transition-all active:scale-95">
+                    <span class="material-symbols-outlined">event_note</span>
+                    Quick Add
+                </button>
+            </div>
+            {% else %}
+            <div class="p-4 rounded-2xl bg-red-50 text-red-600 border border-red-100 font-bold text-sm">
+                Activate a semester first to schedule exams.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Info Message when previous exams are hidden -->
+    {% if not show_previous_exams %}
+    <div class="flex items-center gap-3 px-6 py-3 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-2xl">
+        <span class="material-symbols-outlined text-blue-600 dark:text-blue-400">info</span>
+        <p class="text-sm font-bold text-blue-700 dark:text-blue-300">
+            Showing current and upcoming exams only. <a href="?show_previous_exams=true{% if filter_level_id %}&filter_level={{ filter_level_id }}{% endif %}" class="underline hover:no-underline">Click here to view previous exams</a>.
+        </p>
+    </div>
+    {% endif %}
+
+    <!-- Active Exams Grid -->
+    <div class="glass rounded-[3rem] border border-white/10 shadow-2xl overflow-hidden">
+        <div class="overflow-x-auto p-6 lg:p-10">
+            {% if schedule_rows %}
+            <table class="w-full min-w-[900px] border-separate border-spacing-3">
+                <thead>
+                    <tr>
+                        <th class="p-4 text-center text-slate-400 font-black text-[10px] uppercase tracking-widest rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 min-w-[140px]">
+                            Date / Level
+                        </th>
+                        {% for level in levels %}
+                        <th class="p-4 text-center rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 min-w-[220px]">
+                            <p class="text-xs font-black text-indigo-600 dark:text-indigo-500 uppercase tracking-widest">{{ level.name }}</p>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in schedule_rows %}
+                    <tr>
+                        <th class="align-top p-4 bg-slate-50/50 dark:bg-slate-900/10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center">
+                            <span class="text-slate-900 dark:text-white font-black text-2xl leading-none">{{ row.date|date:"d" }}</span>
+                            <span class="block text-indigo-600 font-black text-[10px] uppercase tracking-widest mt-1">{{ row.date|date:"M Y" }}</span>
+                            <span class="block text-slate-400 font-bold text-[9px] uppercase tracking-widest">{{ row.date|date:"l" }}</span>
+                        </th>
+
+                        {% for exams_in_level in row.level_exams %}
+                        <td class="min-h-[140px] p-2 align-top">
+                            <div class="flex flex-col gap-3">
+                                {% for exam in exams_in_level %}
+                                <div class="h-full w-full p-6 glass-card rounded-[2rem] {% if exam.exam_type == 'MID' %}border-l-4 border-l-blue-500{% else %}border-l-4 border-l-emerald-500{% endif %} flex flex-col justify-between group hover:scale-[1.02] hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 relative cursor-pointer"
+                                    data-level-id="{{ exam.course.level_id }}" data-start="{{ exam.start_time|time:'H:i' }}"
+                                    data-end="{{ exam.end_time|time:'H:i' }}"
+                                    onclick="openExamModal('{{ exam.id }}', '{{ exam.course.id }}', '{{ exam.exam_type }}', '{{ exam.date|date:'Y-m-d' }}', '{{ exam.classroom.id }}', '{{ exam.start_time|time:'H:i' }}', '{{ exam.end_time|time:'H:i' }}')">
+
+                                    <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-20"
+                                        onclick="event.stopPropagation()">
+                                        <form method="POST" class="inline" onsubmit="return confirm('Cancel this exam session?')">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_exam">
+                                            <input type="hidden" name="exam_id" value="{{ exam.id }}">
+                                            <button type="submit"
+                                                class="w-8 h-8 rounded-full bg-red-50 hover:bg-red-500 text-red-500 hover:text-white flex items-center justify-center transition-colors">
+                                                <span class="material-symbols-outlined text-[16px]">delete</span>
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <div class="space-y-3 z-10 relative">
+                                        <div class="flex items-center justify-between pointer-events-none">
+                                            <span
+                                                class="text-[9px] font-black {% if exam.exam_type == 'MID' %}text-blue-500{% else %}text-emerald-500{% endif %} uppercase tracking-widest">
+                                                {{ exam.get_exam_type_display }}
+                                            </span>
+                                        </div>
+                                        <h4 class="text-sm font-black text-slate-800 dark:text-white leading-tight pr-6">{{ exam.course.name }}</h4>
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{{ exam.course.code }}</p>
+                                    </div>
+
+                                    <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/50 z-10 relative">
+                                        <div class="flex items-center gap-2 mb-2">
+                                            <span class="material-symbols-outlined text-[14px] text-slate-400">schedule</span>
+                                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                                                {{ exam.start_time|time:"H:i" }} - {{ exam.end_time|time:"H:i" }}
+                                            </span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-[14px] text-slate-400">room</span>
+                                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                                                {{ exam.classroom.name }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="absolute inset-0 bg-indigo-600/5 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 rounded-[2rem] flex items-center justify-center transition-all pointer-events-none">
+                                        <span
+                                            class="bg-indigo-600 text-white text-[10px] font-black px-4 py-1.5 rounded-full shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">EDIT EXAM</span>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="h-full w-full rounded-[2rem] border border-dashed border-slate-100 dark:border-slate-800/50 bg-slate-50/30 dark:bg-slate-900/10 flex flex-col items-center justify-center gap-2 transition-all duration-300 min-h-[140px]">
+                                    <span class="material-symbols-outlined text-3xl text-slate-200 dark:text-slate-800">event_available</span>
+                                    <span class="text-[10px] font-black text-slate-300 dark:text-slate-700 uppercase tracking-[0.2em]">Free Slot</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="flex flex-col items-center justify-center py-20 text-center">
+                <div
+                    class="w-24 h-24 bg-slate-50 dark:bg-slate-800/50 rounded-[2rem] flex items-center justify-center mb-6">
+                    <span class="material-symbols-outlined text-5xl text-slate-300">history_edu</span>
+                </div>
+                <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2">No Exams Scheduled</h3>
+                <p class="text-slate-500 font-medium">Use the 'Schedule Exam' button to start building the timetable.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Exam Modal -->
+<div id="addExamModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeExamModal()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 md:p-10">
+        <div
+            class="glass w-full max-w-2xl rounded-[2.5rem] border border-white/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+
+            <!-- Modal Header (Static) -->
+            <div
+                class="p-6 md:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white/50 dark:bg-slate-900/50">
+                <div>
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Schedule Exam</h3>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Fill in the session
+                        details below</p>
+                </div>
+                <button onclick="closeExamModal()"
+                    class="w-10 h-10 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors flex items-center justify-center">
+                    <span class="material-symbols-outlined font-black">close</span>
+                </button>
+            </div>
+
+            <!-- Modal Content (Scrollable) -->
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-8 bg-slate-50/30 dark:bg-slate-900/10">
+                <form method="POST" id="examForm" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" id="modalAction" value="add_exam">
+                    <input type="hidden" name="exam_id" id="modalExamId" value="">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+                        <!-- Course -->
+                        <div class="space-y-2 col-span-1 md:col-span-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Course Selection</label>
+                            <select name="course" required
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                                {% for course in courses %}
+                                <option value="{{ course.id }}">{{ course.name }} ({{ course.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Exam Type -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Exam Type</label>
+                            <select name="exam_type" id="examTypeSelect" required
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                                {% for code, name in exam_types %}
+                                <option value="{{ code }}">{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Date -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Exam Date</label>
+                            <input type="date" name="date" required id="examDateInput"
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                        </div>
+
+                        <!-- Date Hint (Full width) -->
+                        <div class="md:col-span-2 -mt-2">
+                            <div
+                                class="px-4 py-2 bg-amber-50 dark:bg-amber-900/10 text-[10px] font-black text-amber-600 dark:text-amber-500 rounded-xl flex items-center gap-2 border border-amber-500/10">
+                                <span class="material-symbols-outlined text-[14px]">info</span>
+                                <span id="dateHint">Range: Select exam type first</span>
+                            </div>
+                        </div>
+
+                        <!-- Classroom -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Classroom</label>
+                            <select name="classroom" required
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                                {% for classroom in classrooms %}
+                                <option value="{{ classroom.id }}">{{ classroom.name }} ({{ classroom.level.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Timing Section Header -->
+                        <div class="md:col-span-2 pt-2 border-t border-slate-100 dark:border-slate-800/50">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Timing Schedule</span>
+                        </div>
+
+                        <!-- Start Time -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Start Time</label>
+                            <input type="time" name="start_time" required
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                        </div>
+
+                        <!-- End Time -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">End Time</label>
+                            <input type="time" name="end_time" required
+                                class="w-full px-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-sm">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Modal Footer (Static) -->
+            <div
+                class="p-6 md:p-8 bg-slate-50 dark:bg-slate-800/20 border-t border-slate-100 dark:border-slate-800 flex gap-4">
+                <button type="button" onclick="closeExamModal()"
+                    class="flex-1 py-4 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black border border-slate-200 dark:border-slate-700 hover:bg-slate-50 transition-all active:scale-95">
+                    Cancel
+                </button>
+                <button type="submit" form="examForm" id="modalSubmitBtn"
+                    class="flex-[2] py-4 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black shadow-xl shadow-amber-500/20 transition-all active:scale-[0.98]">
+                    Confirm Exam Schedule
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Data for Dynamic Form Logic -->
+{{ courses_json|json_script:"courses-json" }}
+{{ classrooms_json|json_script:"classrooms-json" }}
+
+<script>
+    const allCourses = JSON.parse(document.getElementById('courses-json').textContent);
+    const allClassrooms = JSON.parse(document.getElementById('classrooms-json').textContent);
+
+    const examTypeSelect = document.getElementById('examTypeSelect');
+    const examDateInput = document.getElementById('examDateInput');
+    const dateHint = document.getElementById('dateHint');
+    const courseSelectManual = document.querySelector('select[name="course"]');
+    const classSelectManual = document.querySelector('select[name="classroom"]');
+
+    const ranges = {
+        'MID': {
+            'start': '{{ current_sem.mid_exam_start|date:"Y-m-d" }}',
+            'end': '{{ current_sem.mid_exam_end|date:"Y-m-d" }}',
+            'label': 'Mid-term range'
+        },
+        'FINAL': {
+            'start': '{{ current_sem.final_exam_start|date:"Y-m-d" }}',
+            'end': '{{ current_sem.final_exam_end|date:"Y-m-d" }}',
+            'label': 'Final range'
+        }
+    };
+
+    examTypeSelect.addEventListener('change', function () {
+        const type = this.value;
+        const range = ranges[type];
+        if (range && range.start && range.end) {
+            examDateInput.min = range.start;
+            examDateInput.max = range.end;
+            dateHint.innerText = `${range.label}: ${range.start} to ${range.end}`;
+        }
+    });
+
+    // --- AUTO-INFERENCE LOGIC ---
+    // When a course is selected, find its level and auto-pick the classroom & timing
+    courseSelectManual.addEventListener('change', function () {
+        if (!this.value) return;
+        const courseId = parseInt(this.value);
+        const course = allCourses.find(c => c.id === courseId);
+
+        if (course) {
+            // 1. CLASSROOM INFERENCE
+            const targetClass = allClassrooms.find(cls => cls.level_id === course.level_id);
+            if (targetClass) {
+                classSelectManual.value = targetClass.id;
+                classSelectManual.classList.add('ring-2', 'ring-indigo-500');
+                setTimeout(() => classSelectManual.classList.remove('ring-2', 'ring-indigo-500'), 1000);
+            }
+
+            // 2. TIMING INFERENCE
+            const startInput = document.querySelector('input[name="start_time"]');
+            const endInput = document.querySelector('input[name="end_time"]');
+
+            // In 'Add' mode, always auto-fill. In 'Edit' mode, only auto-fill if the user just changed the course
+            // Find any existing card in the DOM for this SAME level
+            const existingSameLevelCard = document.querySelector(`.glass-card[data-level-id="${course.level_id}"]`);
+            if (existingSameLevelCard) {
+                startInput.value = existingSameLevelCard.dataset.start;
+                endInput.value = existingSameLevelCard.dataset.end;
+
+                [startInput, endInput].forEach(inp => {
+                    inp.classList.add('ring-2', 'ring-amber-500');
+                    setTimeout(() => inp.classList.remove('ring-2', 'ring-amber-500'), 1000);
+                });
+            }
+        }
+    });
+
+    function closeExamModal() {
+        document.getElementById('addExamModal').classList.add('hidden');
+    }
+
+    function openExamModal(examId = '', courseId = '', examType = 'MID', date = '', classroomId = '', startTime = '', endTime = '') {
+        const modal = document.getElementById('addExamModal');
+        const actionInput = document.getElementById('modalAction');
+        const examIdInput = document.getElementById('modalExamId');
+        const title = modal.querySelector('h3');
+        const submitBtn = document.getElementById('modalSubmitBtn');
+
+        const courseSelect = modal.querySelector('select[name="course"]');
+        const typeSelect = modal.querySelector('select[name="exam_type"]');
+        const dateInput = modal.querySelector('input[name="date"]');
+        const classSelect = modal.querySelector('select[name="classroom"]');
+        const startInput = modal.querySelector('input[name="start_time"]');
+        const endInput = modal.querySelector('input[name="end_time"]');
+
+        if (examId) {
+            actionInput.value = 'edit_exam';
+            examIdInput.value = examId;
+            title.innerText = 'Edit Exam Session';
+            submitBtn.innerText = 'Update Exam Session';
+            submitBtn.className = "flex-[2] py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl shadow-indigo-500/20 transition-all active:scale-[0.98]";
+
+            courseSelect.value = courseId;
+            typeSelect.value = examType;
+            dateInput.value = date;
+            classSelect.value = classroomId;
+            startInput.value = startTime;
+            endInput.value = endTime;
+        } else {
+            actionInput.value = 'add_exam';
+            examIdInput.value = '';
+            title.innerText = 'Schedule Exam';
+            submitBtn.innerText = 'Confirm Exam Schedule';
+            submitBtn.className = "flex-[2] py-4 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black shadow-xl shadow-amber-500/20 transition-all active:scale-[0.98]";
+
+            courseSelect.selectedIndex = 0;
+            typeSelect.value = 'MID';
+            dateInput.value = '';
+            classSelect.selectedIndex = 0;
+            startInput.value = '';
+            endInput.value = '';
+
+            // Trigger auto-inference for the default selected course (Add mode only)
+            courseSelect.dispatchEvent(new Event('change'));
+        }
+
+        typeSelect.dispatchEvent(new Event('change'));
+        modal.classList.remove('hidden');
+    }
+</script>
+{% endblock %}

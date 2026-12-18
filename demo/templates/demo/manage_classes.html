@@ -1,0 +1,76 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Classes | FacultyOS{% endblock %}
+{% block header_title %}Classes Management{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Academic Classes</h2>
+            <p class="text-slate-500 dark:text-slate-400">Configure class names and assign them to specific shifts and levels.</p>
+        </div>
+        <button onclick="document.getElementById('add-class-modal').classList.remove('hidden')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined">add_business</span>
+            Add Classroom
+        </button>
+    </div>
+
+    <!-- Classes Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for class in classes %}
+        <div class="glass p-6 rounded-[2rem] border shadow-xl group hover:shadow-2xl transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <span class="px-3 py-1 bg-indigo-500/10 text-indigo-600 text-[10px] font-bold uppercase tracking-wider rounded-lg">
+                    {{ class.get_shift_display }}
+                </span>
+                <span class="text-slate-400 font-bold text-xs">{{ class.level.name }}</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">{{ class.name }}</h3>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-slate-500 text-sm">
+                <span>{{ class.student_profile_set.count|default:0 }} registered students</span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-20 text-center glass rounded-[2.5rem] border border-dashed">
+            <p class="text-slate-500">No classes registered yet. Create levels first, then add classes!</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Modal -->
+    <div id="add-class-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="this.parentElement.classList.add('hidden')"></div>
+        <div class="glass w-full max-w-md p-8 rounded-[2rem] border shadow-2xl relative z-10">
+            <h3 class="text-xl font-bold mb-6">Register Classroom</h3>
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Class Name</label>
+                    <input type="text" name="name" required placeholder="e.g. CS-1A" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Academic Level</label>
+                    <select name="level" required class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                        {% for level in levels %}
+                        <option value="{{ level.id }}">{{ level.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Shift</label>
+                    <select name="shift" required class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                        {% for code, label in shifts %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="this.closest('#add-class-modal').classList.add('hidden')" class="flex-1 px-4 py-3 rounded-xl font-bold border hover:bg-slate-50 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-500/30 hover:opacity-90 transition-all">Add Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

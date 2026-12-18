@@ -1,0 +1,261 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}View Submissions | FacultyOS{% endblock %}
+{% block header_title %}Assessment Submissions{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+    <!-- Assessment Info Card -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl flex flex-wrap justify-between items-center gap-6">
+        <div>
+            <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase mb-2 inline-block">Submissions</span>
+            <h2 class="text-3xl font-bold text-slate-900 dark:text-white">{{ assessment.name }}</h2>
+            <p class="text-slate-500 font-medium">{{ assessment.course.name }} • {{ total_count }} Received</p>
+        </div>
+        <a href="{% url 'manage_assessments' %}" class="bg-white border border-slate-200 text-slate-600 px-6 py-3 rounded-2xl font-bold hover:bg-slate-50 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Back to Assessments
+        </a>
+    </div>
+
+    <!-- Tabs Header -->
+    <div class="flex items-center gap-8 border-b border-slate-100 dark:border-slate-800 mb-8 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('active')" id="tabActive" class="pb-4 text-sm font-black uppercase tracking-widest border-b-2 border-primary text-primary transition-all whitespace-nowrap">
+            Active Submissions ({{ active_submissions|length }})
+        </button>
+        <button onclick="switchTab('rejected')" id="tabRejected" class="pb-4 text-sm font-bold uppercase tracking-widest border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all whitespace-nowrap">
+            Rejected History ({{ rejected_submissions|length }})
+        </button>
+    </div>
+
+    <!-- Active Submissions -->
+    <div id="sectionActive" class="animate-in fade-in duration-500">
+        <div class="glass rounded-[2rem] border border-white/20 shadow-xl overflow-hidden">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-slate-900/50">
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Submitted By</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Group Members</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Content / File</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Submitted At</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for sub in active_submissions %}
+                    <tr class="hover:bg-slate-50/30 dark:hover:bg-slate-900/30 transition-all">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs uppercase text-slate-600">
+                                    {{ sub.student.user.first_name|first }}
+                                </div>
+                                <h4 class="text-sm font-black text-slate-900 dark:text-white">{{ sub.student.user.get_full_name }}</h4>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                {% for member in sub.group_members.all %}
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500" title="{{ member.student_id }}">
+                                    {{ member.user.get_full_name }}
+                                </span>
+                                {% endfor %}
+                                {% if not sub.group_members.exists %}
+                                <span class="text-xs text-slate-300 italic">Individual</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="space-y-2">
+                                {% if sub.files.exists %}
+                                    <div class="flex flex-col gap-1.5">
+                                    {% for f in sub.files.all %}
+                                        <a href="{{ f.file.url }}" class="text-primary font-bold text-[11px] hover:underline flex items-center gap-1" target="_blank">
+                                            <span class="material-symbols-outlined text-[14px]">download</span>
+                                            {{ f.original_name }}
+                                        </a>
+                                    {% endfor %}
+                                    </div>
+                                {% elif sub.file %}
+                                    <a href="{{ sub.file.url }}" class="text-primary font-bold text-[11px] hover:underline flex items-center gap-1" target="_blank">
+                                        <span class="material-symbols-outlined text-[14px]">download</span>
+                                        Download Attachment
+                                    </a>
+                                {% endif %}
+                                
+                                {% if sub.text_content %}
+                                    <p class="text-[10px] text-slate-500 line-clamp-2 italic {% if sub.files.exists or sub.file %}border-t border-slate-100 dark:border-slate-800 pt-1 mt-1{% endif %}" title="{{ sub.text_content }}">
+                                        {{ sub.text_content }}
+                                    </p>
+                                {% endif %}
+
+                                {% if not sub.files.exists and not sub.file and not sub.text_content %}
+                                    <span class="text-xs text-slate-300 italic">Empty</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col gap-1">
+                                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ sub.submitted_at|date:"M d, Y H:i" }}</p>
+                                {% if sub.status == 'APPROVED' %}
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-[9px] font-black text-emerald-500 w-fit uppercase">Approved</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <a href="{% url 'enter_grades' assessment.id %}?submission_id={{ sub.id }}" class="bg-primary text-white p-2.5 rounded-xl hover:shadow-lg shadow-primary/20 transition-all" title="Register Score">
+                                    <span class="material-symbols-outlined text-sm">edit_square</span>
+                                </a>
+                                <button type="button" 
+                                    data-sub-id="{{ sub.id }}" 
+                                    data-student-name="{{ sub.student.user.get_full_name }}"
+                                    class="reject-btn bg-rose-500 text-white p-2.5 rounded-xl hover:shadow-lg shadow-rose-500/20 transition-all" 
+                                    title="Reject Submission">
+                                    <span class="material-symbols-outlined text-sm">block</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-20 text-center text-slate-400 italic">No active submissions received yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Rejected Submissions -->
+    <div id="sectionRejected" class="hidden animate-in fade-in duration-500">
+        <div class="glass rounded-[2rem] border border-white/20 shadow-xl overflow-hidden grayscale-[0.5] opacity-80">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-slate-900/50">
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Rejected Student</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Work Content</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Reason for Rejection</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Date</th>
+                        <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for sub in rejected_submissions %}
+                    <tr class="hover:bg-rose-50/10 transition-all">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-4">
+                                <h4 class="text-sm font-black text-slate-500">{{ sub.student.user.get_full_name }}</h4>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                             {% if sub.files.exists or sub.file %}
+                                <span class="text-xs text-slate-400 italic">Files Attached</span>
+                             {% else %}
+                                <span class="text-xs text-slate-300">No file</span>
+                             {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-xs text-rose-500 font-bold italic">"{{ sub.rejection_comment|default:"No comment provided" }}"</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-xs text-slate-400">{{ sub.submitted_at|date:"M d, Y" }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                             <a href="{% url 'enter_grades' assessment.id %}?submission_id={{ sub.id }}" class="text-slate-400 hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-sm">preview</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-20 text-center text-slate-400 italic">No rejected history found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div id="rejectModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-[2.5rem] border border-white/20 shadow-2xl animate-in fade-in zoom-in duration-300 overflow-hidden">
+        <form id="rejectForm" method="POST" class="p-8">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reject_submission">
+            <input type="hidden" name="submission_id" id="rejectSubId">
+            
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">Reject Submission</h2>
+            <p id="rejectTargetName" class="text-sm text-slate-500 mb-6 font-medium"></p>
+            
+            <div class="space-y-2 mb-8">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Rejection Reason</label>
+                <textarea name="rejection_comment" required rows="4" class="block w-full px-5 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-rose-500/10 transition-all font-medium" placeholder="Explain why this work was rejected..."></textarea>
+            </div>
+            
+            <div class="flex gap-4">
+                <button type="button" onclick="closeRejectModal()" class="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl font-bold hover:bg-slate-200 transition-all">Cancel</button>
+                <button type="submit" class="flex-[2] py-4 bg-rose-500 text-white rounded-2xl font-bold hover:bg-rose-600 transition-all shadow-xl shadow-rose-500/20">Confirm Rejection</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Re-attach listeners after switching tabs or on load
+    attachRejectListeners();
+});
+
+function attachRejectListeners() {
+    document.querySelectorAll('.reject-btn').forEach(btn => {
+        btn.onclick = () => {
+            const subId = btn.dataset.subId;
+            const studentName = btn.dataset.studentName;
+            document.getElementById('rejectSubId').value = subId;
+            document.getElementById('rejectTargetName').innerText = `From: ${studentName}`;
+            document.getElementById('rejectModal').classList.remove('hidden');
+        };
+    });
+}
+
+function switchTab(type) {
+    const tabActive = document.getElementById('tabActive');
+    const tabRejected = document.getElementById('tabRejected');
+    const secActive = document.getElementById('sectionActive');
+    const secRejected = document.getElementById('sectionRejected');
+
+    if (type === 'rejected') {
+        tabActive.classList.replace('text-primary', 'text-slate-400');
+        tabActive.classList.replace('border-primary', 'border-transparent');
+        tabActive.classList.remove('font-black');
+        tabActive.classList.add('font-bold');
+
+        tabRejected.classList.replace('text-slate-400', 'text-primary');
+        tabRejected.classList.replace('border-transparent', 'border-primary');
+        tabRejected.classList.remove('font-bold');
+        tabRejected.classList.add('font-black');
+
+        secActive.classList.add('hidden');
+        secRejected.classList.remove('hidden');
+    } else {
+        tabRejected.classList.replace('text-primary', 'text-slate-400');
+        tabRejected.classList.replace('border-primary', 'border-transparent');
+        tabRejected.classList.remove('font-black');
+        tabRejected.classList.add('font-bold');
+
+        tabActive.classList.replace('text-slate-400', 'text-primary');
+        tabActive.classList.replace('border-transparent', 'border-primary');
+        tabActive.classList.remove('font-bold');
+        tabActive.classList.add('font-black');
+
+        secRejected.classList.add('hidden');
+        secActive.classList.remove('hidden');
+    }
+}
+
+function closeRejectModal() {
+    document.getElementById('rejectModal').classList.add('hidden');
+}
+</script>
+{% endblock %}

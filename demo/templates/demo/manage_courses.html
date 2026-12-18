@@ -1,0 +1,195 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Courses | FacultyOS{% endblock %}
+{% block header_title %}Academic Courses{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12">
+    <form method="GET" class="glass p-4 rounded-2xl border border-white/20 flex items-center gap-3 w-fit">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Semester</label>
+        <select name="semester_id" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+            {% for sem in semesters %}
+                <option value="{{ sem.id }}" {% if selected_sem and sem.id == selected_sem.id %}selected{% endif %}>{{ sem.name }} - {{ sem.academic_year }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">View</button>
+    </form>
+
+    <!-- Header Section -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden bg-gradient-to-br from-white/40 to-white/10 dark:from-slate-800/40 dark:to-slate-900/10">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Course Registry</h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">Configure and manage all academic courses offered in the faculty.</p>
+            </div>
+            <div class="flex items-center gap-4">
+                {% if courses %}
+                <form method="POST" onsubmit="return confirm('WARNING: This will permanently delete ALL courses for the current semester ({{ current_sem.name }}). Proceed?')" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_courses">
+                    <button type="submit" class="flex items-center gap-2 px-6 py-3 bg-red-500/5 hover:bg-red-500 text-red-600 hover:text-white rounded-2xl font-bold transition-all border border-red-200 dark:border-red-900/30 active:scale-95 group">
+                        <span class="material-symbols-outlined text-xl group-hover:rotate-12 transition-transform">delete_sweep</span>
+                        Clear All
+                    </button>
+                </form>
+                {% endif %}
+                <button onclick="openAddCourseModal()" 
+                        class="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
+                    <span class="material-symbols-outlined">add</span>
+                    Add New Course
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Table -->
+    <div class="glass rounded-[2.5rem] border border-white/20 shadow-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-slate-800/50 border-bottom border-slate-200/50 dark:border-slate-700/50">
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Code</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Course Name</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Department</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Level</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for course in courses %}
+                    <tr class="hover:bg-slate-50/30 dark:hover:bg-slate-800/30 transition-colors group">
+                        <td class="px-8 py-5">
+                            <span class="px-3 py-1 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-black border border-indigo-100 dark:border-indigo-800/50">
+                                {{ course.code }}
+                            </span>
+                        </td>
+                        <td class="px-8 py-5">
+                            <span class="text-slate-900 dark:text-white font-bold">{{ course.name }}</span>
+                        </td>
+                        <td class="px-8 py-5">
+                            <span class="text-slate-600 dark:text-slate-400 font-medium">{{ course.department.name }}</span>
+                        </td>
+                        <td class="px-8 py-5">
+                            <span class="text-slate-600 dark:text-slate-400 font-medium">{{ course.level.name }}</span>
+                        </td>
+                        <td class="px-8 py-5 text-right flex justify-end gap-2">
+                            <a href="{% url 'view_course_outline_dean' course.id %}" class="p-2 text-slate-400 hover:text-emerald-500 transition-colors" title="View Curriculum">
+                                <span class="material-symbols-outlined text-xl">menu_book</span>
+                            </a>
+                            <button onclick="openEditCourseModal('{{ course.id }}', '{{ course.name|escapejs }}', '{{ course.code|escapejs }}', '{{ course.department.id }}', '{{ course.level.id }}')" 
+                                    class="p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+
+                                <span class="material-symbols-outlined text-xl">edit</span>
+                            </button>
+                            <form method="POST" class="inline" onsubmit="return confirm('Delete this course? This will also remove any linked schedules.')">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_course">
+                                <input type="hidden" name="course_id" value="{{ course.id }}">
+                                <button type="submit" class="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                                    <span class="material-symbols-outlined text-xl">delete</span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-8 py-12 text-center">
+                            <div class="flex flex-col items-center gap-4 text-slate-400">
+                                <span class="material-symbols-outlined text-6xl opacity-20">library_books</span>
+                                <p class="font-bold">No courses registered yet.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Course Modal -->
+<div id="courseModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="document.getElementById('courseModal').classList.add('hidden')"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="glass w-full max-w-lg rounded-[2.5rem] border border-white/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 pointer-events-auto">
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 id="courseModalTitle" class="text-2xl font-black text-slate-900 dark:text-white">Add New Course</h3>
+                    <button onclick="document.getElementById('courseModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <form method="POST" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" id="courseModalAction" value="add_course">
+                    <input type="hidden" name="course_id" id="course_id_input" value="">
+                    
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Course Name</label>
+                        <input type="text" name="name" id="courseNameInput" required placeholder="e.g. Data Structures"
+                               class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Course Code</label>
+                        <input type="text" name="code" id="courseCodeInput" required placeholder="e.g. CS201"
+                               class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Department</label>
+                            <select name="department" id="courseDeptInput" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Level</label>
+                            <select name="level" id="courseLevelInput" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for level in levels %}
+                                    <option value="{{ level.id }}">{{ level.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="courseModalSubmit" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl shadow-indigo-500/20 transition-all active:scale-[0.98]">
+                        Register Course
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openAddCourseModal() {
+    document.getElementById('courseModalAction').value = 'add_course';
+    document.getElementById('courseModalTitle').innerText = 'Add New Course';
+    document.getElementById('courseModalSubmit').innerText = 'Register Course';
+    document.getElementById('course_id_input').value = '';
+    
+    document.getElementById('courseNameInput').value = '';
+    document.getElementById('courseCodeInput').value = '';
+    
+    document.getElementById('courseModal').classList.remove('hidden');
+}
+
+function openEditCourseModal(id, name, code, deptId, levelId) {
+    document.getElementById('courseModalAction').value = 'update_course';
+    document.getElementById('courseModalTitle').innerText = 'Edit Course';
+    document.getElementById('courseModalSubmit').innerText = 'Save Changes';
+    document.getElementById('course_id_input').value = id;
+    
+    document.getElementById('courseNameInput').value = name;
+    document.getElementById('courseCodeInput').value = code;
+    document.getElementById('courseDeptInput').value = deptId;
+    document.getElementById('courseLevelInput').value = levelId;
+    
+    document.getElementById('courseModal').classList.remove('hidden');
+}
+</script>
+{% endblock %}

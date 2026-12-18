@@ -1,0 +1,54 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Course Outlines | FacultyOS{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <p class="text-sm font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">Teacher Portal</p>
+            <h1 class="text-4xl font-black text-slate-800 dark:text-white tracking-tight">Course Curricula</h1>
+            <p class="text-slate-500 dark:text-slate-400 mt-2 font-medium">Define course outlines and manage learning materials for your assigned courses.</p>
+    </div>
+
+    <!-- Courses Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for course in courses %}
+        <div class="glass rounded-3xl p-6 border border-slate-200 dark:border-slate-800 hover:shadow-xl hover:shadow-primary/5 transition-all group">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined">menu_book</span>
+                </div>
+                <span class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-full text-xs font-bold uppercase tracking-wider">
+                    {{ course.code }}
+                </span>
+            </div>
+            
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2 line-clamp-1">{{ course.name }}</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6 font-medium">
+                {{ course.department.name }} • {{ course.level.name }}
+            </p>
+
+            <div class="flex flex-col gap-3">
+                <a href="{% url 'edit_outline' course.id %}" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-indigo-600 transition-colors">
+                    <span class="material-symbols-outlined text-sm">edit</span>
+                    Edit Outline
+                </a>
+                <a href="{% url 'edit_outline' course.id %}" class="flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <span class="material-symbols-outlined text-sm">description</span>
+                    Manage Documents
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-20 text-center glass rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div class="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                <span class="material-symbols-outlined text-4xl">history_edu</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">No Assigned Courses</h3>
+            <p class="text-slate-500 mt-2">You don't have any course assignments for the current semester.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

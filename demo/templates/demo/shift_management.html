@@ -1,0 +1,348 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Shift Management | FacultyOS{% endblock %}
+{% block header_title %}Shift Management{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-20">
+    <!-- Header Section -->
+    <div class="glass p-8 md:p-12 rounded-[3rem] border border-white/20 shadow-2xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[10px] font-black border border-white/10 uppercase tracking-widest mb-4">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Management Portal
+                </div>
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight mb-2">Shift Management</h1>
+                <p class="text-indigo-100/80 text-lg font-medium leading-relaxed">
+                    Manage student shift requests, configure settings, and approve applications.
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-[10px] font-black text-indigo-200 uppercase tracking-widest">Academic Year</p>
+                    <p class="text-xl font-black text-white">{{ sys_config.academic_year|default:"2025-2026" }}</p>
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl text-white">schedule</span>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative blobs -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Shift Selection Settings -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl">
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-8 flex items-center gap-3">
+            <span class="material-symbols-outlined text-amber-600">settings</span>
+            Shift Selection Settings
+        </h3>
+
+        <form method="POST" class="space-y-8">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_shift_settings">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- General Settings -->
+                <div class="space-y-4">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                        <span class="material-symbols-outlined">toggle_on</span>
+                        General Settings
+                    </h4>
+                    <div class="space-y-3">
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-900/70 transition-all">
+                            <input type="checkbox" name="enable_shift_selection" 
+                                {% if sys_config.enable_shift_selection %}checked{% endif %}
+                                class="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                            <span class="text-sm font-medium">Enable Shift Selection</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-900/70 transition-all">
+                            <input type="checkbox" name="require_shift_reason" 
+                                {% if sys_config.require_shift_reason %}checked{% endif %}
+                                class="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                            <span class="text-sm font-medium">Require Reason for Shift Selection</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-900/70 transition-all">
+                            <input type="checkbox" name="require_work_document" 
+                                {% if sys_config.require_work_document %}checked{% endif %}
+                                class="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                            <span class="text-sm font-medium">Require Work Document (Afternoon)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-900/70 transition-all">
+                            <input type="checkbox" name="auto_approve_shifts" 
+                                {% if sys_config.auto_approve_shifts %}checked{% endif %}
+                                class="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                            <span class="text-sm font-medium">Auto-Approve Requests</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Shift Capacity Limits -->
+                <div class="space-y-4">
+                    <h4 class="font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
+                        <span class="material-symbols-outlined">groups</span>
+                        Capacity Limits
+                    </h4>
+                    <div class="space-y-6">
+                        <!-- Morning Shift Limit -->
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-blue-600">wb_sunny</span>
+                                <label class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    Morning Shift Maximum
+                                </label>
+                            </div>
+                            <input type="number" name="morning_shift_limit" 
+                                value="{{ sys_config.morning_shift_limit|default:'' }}"
+                                placeholder="No limit"
+                                min="1"
+                                class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary">
+                            <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800">
+                                <p class="text-xs text-blue-600 dark:text-blue-400">
+                                    <strong>Current:</strong> {{ morning_approved_count }} students
+                                    {% if sys_config.morning_shift_limit %}
+                                    / {{ sys_config.morning_shift_limit }} limit
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Afternoon Shift Limit -->
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-emerald-600">wb_twilight</span>
+                                <label class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    Afternoon Shift Maximum
+                                </label>
+                            </div>
+                            <input type="number" name="afternoon_shift_limit" 
+                                value="{{ sys_config.afternoon_shift_limit|default:'' }}"
+                                placeholder="No limit"
+                                min="1"
+                                class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary">
+                            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800">
+                                <p class="text-xs text-emerald-600 dark:text-emerald-400">
+                                    <strong>Current:</strong> {{ afternoon_approved_count }} students
+                                    {% if sys_config.afternoon_shift_limit %}
+                                    / {{ sys_config.afternoon_shift_limit }} limit
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4">
+                <button type="submit"
+                    class="w-full bg-slate-900 text-white px-8 py-4 rounded-2xl font-bold shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">save</span>
+                    Save Shift Settings
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Shift Requests Management -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl">
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-8 flex items-center gap-3">
+            <span class="material-symbols-outlined text-indigo-600">people</span>
+            Shift Requests Management
+        </h3>
+
+        {% if shift_requests %}
+        <div class="space-y-6">
+            <!-- Bulk Actions -->
+            <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center gap-4">
+                    <input type="checkbox" id="selectAllShifts" class="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                    <label for="selectAllShifts" class="text-sm font-medium">Select All</label>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="bulkApproveShifts()" 
+                        class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined">check_circle</span>
+                        Approve Selected
+                    </button>
+                    <button onclick="bulkRejectShifts()" 
+                        class="px-4 py-2 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined">cancel</span>
+                        Reject Selected
+                    </button>
+                </div>
+            </div>
+
+            <!-- Requests Table -->
+            <div class="glass rounded-[2rem] border border-white/20 shadow-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 dark:bg-slate-900/50">
+                        <tr class="text-xs font-black text-slate-500 uppercase tracking-widest">
+                            <th class="p-4">
+                                <input type="checkbox" class="shift-checkbox w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20">
+                            </th>
+                            <th class="p-4">Student</th>
+                            <th class="p-4">Requested Shift</th>
+                            <th class="p-4">Reason</th>
+                            <th class="p-4">Status</th>
+                            <th class="p-4">Date</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for request in shift_requests %}
+                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                            <td class="p-4">
+                                <input type="checkbox" class="shift-checkbox w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary/20" 
+                                    value="{{ request.id }}">
+                            </td>
+                            <td class="p-4">
+                                <p class="text-sm font-bold text-slate-900 dark:text-white">{{ request.student.user.get_full_name|default:request.student.user.username }}</p>
+                                <p class="text-xs text-slate-400">{{ request.student.student_id }}</p>
+                            </td>
+                            <td class="p-4">
+                                <span class="px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 border-indigo-500/20 text-[10px] font-black uppercase tracking-widest border">
+                                    {{ request.get_requested_shift_display }}
+                                </span>
+                            </td>
+                            <td class="p-4">
+                                <p class="text-sm font-medium">{{ request.get_reason_display }}</p>
+                                {% if request.reason_detail %}
+                                <p class="text-xs text-slate-400 mt-1">{{ request.reason_detail|truncatechars:50 }}</p>
+                                {% endif %}
+                                {% if request.work_document %}
+                                <span class="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-600 text-[9px] font-black rounded-full mt-1">
+                                    <span class="material-symbols-outlined text-[10px]">attach_file</span>
+                                    Document
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4">
+                                <span class="px-3 py-1 rounded-full {% if request.status == 'APPROVED' %}bg-emerald-500/10 text-emerald-600 border-emerald-500/20{% elif request.status == 'REJECTED' %}bg-rose-500/10 text-rose-600 border-rose-500/20{% else %}bg-amber-500/10 text-amber-600 border-amber-500/20{% endif %} text-[10px] font-black uppercase tracking-widest border">
+                                    {{ request.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-sm text-slate-400">
+                                {{ request.created_at|date:"M d, Y" }}
+                            </td>
+                            <td class="p-4 text-right">
+                                {% if request.status == 'PENDING' %}
+                                <button onclick="approveShift({{ request.id }})" 
+                                    class="p-2 text-emerald-500 hover:bg-emerald-50 rounded-lg transition-all"
+                                    title="Approve">
+                                    <span class="material-symbols-outlined">check_circle</span>
+                                </button>
+                                <button onclick="rejectShift({{ request.id }})" 
+                                    class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                                    title="Reject">
+                                    <span class="material-symbols-outlined">cancel</span>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-12 rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-4">
+            <div class="w-20 h-20 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                <span class="material-symbols-outlined text-4xl text-slate-300">people</span>
+            </div>
+            <div>
+                <h4 class="text-xl font-black text-slate-400">No Shift Requests</h4>
+                <p class="text-slate-400 text-sm max-w-xs">Students haven't submitted any shift requests yet.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Shift Management JavaScript
+    document.getElementById('selectAllShifts').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.shift-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+        });
+    });
+
+    function approveShift(requestId) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approve_shift_request">
+            <input type="hidden" name="request_id" value="${requestId}">
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function rejectShift(requestId) {
+        const reason = prompt('Please provide a reason for rejection:');
+        if (reason === null) return; // User cancelled
+        
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reject_shift_request">
+            <input type="hidden" name="request_id" value="${requestId}">
+            <input type="hidden" name="rejection_reason" value="${reason}">
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function bulkApproveShifts() {
+        const selectedIds = [];
+        document.querySelectorAll('.shift-checkbox:checked').forEach(checkbox => {
+            selectedIds.push(checkbox.value);
+        });
+        
+        if (selectedIds.length === 0) {
+            alert('Please select at least one request to approve.');
+            return;
+        }
+        
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="action" value="bulk_approve_shifts">
+            ${selectedIds.map(id => `<input type="hidden" name="request_ids" value="${id}">`).join('')}
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function bulkRejectShifts() {
+        const selectedIds = [];
+        document.querySelectorAll('.shift-checkbox:checked').forEach(checkbox => {
+            selectedIds.push(checkbox.value);
+        });
+        
+        if (selectedIds.length === 0) {
+            alert('Please select at least one request to reject.');
+            return;
+        }
+        
+        const reason = prompt('Please provide a reason for bulk rejection:');
+        if (reason === null) return; // User cancelled
+        
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="action" value="bulk_reject_shifts">
+            <input type="hidden" name="rejection_reason" value="${reason}">
+            ${selectedIds.map(id => `<input type="hidden" name="request_ids" value="${id}">`).join('')}
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+</script>
+{% endblock %}

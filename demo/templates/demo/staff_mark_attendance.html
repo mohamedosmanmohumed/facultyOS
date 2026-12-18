@@ -1,0 +1,180 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Staff Attendance | FacultyOS{% endblock %}
+{% block header_title %}Staff Attendance{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto space-y-8 pb-12">
+    <div class="text-center space-y-4">
+        <div class="inline-flex w-20 h-20 bg-primary/10 text-primary rounded-[2.5rem] items-center justify-center">
+            <span class="material-symbols-outlined text-4xl">schedule</span>
+        </div>
+        <h2 class="text-3xl font-black text-slate-900 dark:text-white">Staff Attendance</h2>
+        <p class="text-slate-500 dark:text-slate-400">Mark your attendance for today</p>
+    </div>
+
+    {% if status_message %}
+    <div class="p-6 rounded-3xl border-2 {% if status_type == 'success' %}bg-emerald-50 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-800{% elif status_type == 'warning' %}bg-amber-50 border-amber-200 dark:bg-amber-900/10 dark:border-amber-800{% elif status_type == 'danger' %}bg-rose-50 border-rose-200 dark:bg-rose-900/10 dark:border-rose-800{% else %}bg-sky-50 border-sky-200 dark:bg-sky-900/10 dark:border-sky-800{% endif %} flex gap-4">
+        <span class="material-symbols-outlined {% if status_type == 'success' %}text-emerald-500{% elif status_type == 'warning' %}text-amber-500{% elif status_type == 'danger' %}text-rose-500{% else %}text-sky-500{% endif %}">
+            {% if status_type == 'success' %}check_circle{% elif status_type == 'warning' %}warning{% elif status_type == 'danger' %}error{% else %}info{% endif %}
+        </span>
+        <div class="text-sm {% if status_type == 'success' %}text-emerald-700 dark:text-emerald-400{% elif status_type == 'warning' %}text-amber-700 dark:text-amber-400{% elif status_type == 'danger' %}text-rose-700 dark:text-rose-400{% else %}text-sky-700 dark:text-sky-400{% endif %} opacity-80 leading-relaxed">
+            <p class="font-bold mb-1 uppercase tracking-wider">
+                {% if status == 'NO_SCHEDULE' %}No Classes Today{% elif status == 'NOT_STARTED' %}Not Started{% elif status == 'NORMAL' %}Open for Attendance{% elif status == 'LATE' %}Late Period{% elif status == 'CLOSED' %}Closed{% endif %}
+            </p>
+            {{ status_message }}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if todays_sessions %}
+    <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+        <h3 class="font-bold text-slate-900 dark:text-white mb-4">Today's Schedule</h3>
+        <div class="space-y-2">
+            {% for s in todays_sessions %}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/60 px-4 py-3">
+                <div class="flex items-start justify-between gap-3">
+                    <p class="font-medium text-slate-900 dark:text-white">{{ s.course.name }}</p>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-bold">
+                        {{ s.classroom.get_shift_display }}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {{ s.start_time|time:"g:i A" }} - {{ s.end_time|time:"g:i A" }} · {{ s.classroom.name }} · Session {{ s.session_number }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if status == 'NORMAL' or status == 'LATE' %}
+    <div id="attendance-card" class="glass p-10 rounded-[3rem] border border-white/20 shadow-2xl text-center space-y-6">
+        <div id="loading-spinner" class="py-8 hidden">
+            <div class="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto"></div>
+        </div>
+        
+        <div id="attendance-content" class="space-y-6">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 {% if status == 'NORMAL' %}bg-emerald-500{% else %}bg-amber-500{% endif %} shadow-lg animate-pulse">
+                <span class="material-symbols-outlined text-4xl text-white">location_on</span>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 dark:text-white">
+                {% if status == 'NORMAL' %}Mark Attendance{% else %}Mark Late Attendance{% endif %}
+            </h3>
+            <p class="text-slate-500 dark:text-slate-400">
+                {% if status == 'NORMAL' %}
+                    Click below to verify your location and mark attendance
+                {% else %}
+                    You are in the late attendance period. Click below to mark as late
+                {% endif %}
+            </p>
+            
+            <div class="pt-4">
+                <button id="mark-attendance-btn" class="inline-flex items-center gap-2 px-8 py-3.5 {% if status == 'NORMAL' %}bg-emerald-500 hover:bg-emerald-600{% else %}bg-amber-500 hover:bg-amber-600{% endif %} text-white rounded-2xl font-bold transition-all hover:scale-105">
+                    <span class="material-symbols-outlined">location_on</span>
+                    {% if status == 'NORMAL' %}Mark Present{% else %}Mark Late{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if existing_record %}
+    <div class="p-6 rounded-3xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+        <div class="flex gap-4">
+            <span class="material-symbols-outlined text-emerald-500">check_circle</span>
+            <div class="text-sm text-emerald-700 dark:text-emerald-400">
+                <p class="font-bold mb-1">Already Marked</p>
+                <p>You already marked attendance for this shift at {{ existing_record.timestamp|time:"g:i A" }} (Status: {{ existing_record.get_status_display }}).</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="p-6 rounded-3xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 flex gap-4">
+        <span class="material-symbols-outlined text-amber-500">privacy_tip</span>
+        <div class="text-xs text-amber-700 dark:text-amber-400 opacity-80 leading-relaxed">
+            <p class="font-bold mb-1 uppercase tracking-wider">Privacy Note</p>
+            Your location is only captured momentarily to verify campus proximity. We do not track your movements outside of this session.
+        </div>
+    </div>
+
+    <div class="text-center">
+        <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-2 px-6 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl font-medium transition-all hover:scale-105">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const markBtn = document.getElementById('mark-attendance-btn');
+        const spinner = document.getElementById('loading-spinner');
+        const content = document.getElementById('attendance-content');
+
+        if (markBtn) {
+            markBtn.addEventListener('click', function() {
+                // Show loading state
+                spinner.classList.remove('hidden');
+                content.style.opacity = '0.5';
+                markBtn.disabled = true;
+
+                if (!navigator.geolocation) {
+                    alert('Your browser does not support Geolocation.');
+                    resetUI();
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+                        
+                        try {
+                            const response = await fetch("{% url 'staff_mark_attendance' %}", {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': '{{ csrf_token }}'
+                                },
+                                body: JSON.stringify({ latitude, longitude })
+                            });
+                            
+                            const result = await response.json();
+                            
+                            if (result.success) {
+                                // Show success and reload page
+                                alert('Attendance marked successfully!');
+                                window.location.reload();
+                            } else {
+                                alert(result.message);
+                                resetUI();
+                            }
+                        } catch (error) {
+                            alert('Failed to connect to server. Please try again.');
+                            resetUI();
+                        }
+                    },
+                    (error) => {
+                        let msg = "Please enable location permissions to mark attendance.";
+                        if (error.code === error.TIMEOUT) msg = "Location request timed out.";
+                        alert(msg);
+                        resetUI();
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            });
+        }
+
+        function resetUI() {
+            spinner.classList.add('hidden');
+            content.style.opacity = '1';
+            if (markBtn) {
+                markBtn.disabled = false;
+            }
+        }
+    });
+</script>
+{% endblock %}

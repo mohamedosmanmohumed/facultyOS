@@ -1,0 +1,174 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Dashboard | FacultyOS{% endblock %}
+{% block header_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Welcome Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Welcome back, {{ user.get_full_name|default:user.username }}! 👋</h1>
+            <p class="text-slate-500 mt-1">Here's what's happening at your school today.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button class="px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">download</span>
+                Export Report
+            </button>
+            <button class="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/30 hover:bg-primary/90 transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">add</span>
+                Add Student
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Stat Card 1 -->
+        <div class="glass p-6 rounded-2xl border flex items-center gap-4 group hover:scale-[1.02] transition-transform duration-300">
+            <div class="w-12 h-12 bg-blue-500/10 text-blue-500 rounded-xl flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-colors duration-300">
+                <span class="material-symbols-outlined text-[28px]">group</span>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Students</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white mt-1">1,280</h3>
+                <p class="text-xs text-emerald-500 font-medium mt-1">+12% from last month</p>
+            </div>
+        </div>
+
+        <!-- Stat Card 2 -->
+        <div class="glass p-6 rounded-2xl border flex items-center gap-4 group hover:scale-[1.02] transition-transform duration-300">
+            <div class="w-12 h-12 bg-purple-500/10 text-purple-500 rounded-xl flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition-colors duration-300">
+                <span class="material-symbols-outlined text-[28px]">person</span>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Teachers</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white mt-1">86</h3>
+                <p class="text-xs text-slate-500 font-medium mt-1">Full-time staff</p>
+            </div>
+        </div>
+
+        <!-- Stat Card 3 -->
+        <div class="glass p-6 rounded-2xl border flex items-center gap-4 group hover:scale-[1.02] transition-transform duration-300">
+            <div class="w-12 h-12 bg-emerald-500/10 text-emerald-500 rounded-xl flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors duration-300">
+                <span class="material-symbols-outlined text-[28px]">payments</span>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Revenue (MTD)</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white mt-1">$45,200</h3>
+                <p class="text-xs text-emerald-500 font-medium mt-1">+5% vs target</p>
+            </div>
+        </div>
+
+        <!-- Stat Card 4 -->
+        <div class="glass p-6 rounded-2xl border flex items-center gap-4 group hover:scale-[1.02] transition-transform duration-300">
+            <div class="w-12 h-12 bg-amber-500/10 text-amber-500 rounded-xl flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors duration-300">
+                <span class="material-symbols-outlined text-[28px]">event_available</span>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Attendance</p>
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white mt-1">94.5%</h3>
+                <p class="text-xs text-amber-500 font-medium mt-1">Average daily rate</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Recent Activity Table -->
+        <div class="lg:col-span-2 glass rounded-2xl border overflow-hidden">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h3 class="font-bold text-lg">Recent Student Activity</h3>
+                <button class="text-sm text-primary font-semibold hover:underline">View all</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-slate-50/50 dark:bg-slate-950/50 text-slate-500 text-xs font-bold uppercase tracking-widest">
+                            <th class="px-6 py-4">Student Name</th>
+                            <th class="px-6 py-4">Action</th>
+                            <th class="px-6 py-4">Date</th>
+                            <th class="px-6 py-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">AS</div>
+                                    <span class="text-sm font-semibold">Ahmed Salad</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">Assignment Submitted</td>
+                            <td class="px-6 py-4 text-sm text-slate-500">2 mins ago</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 rounded-lg text-xs font-bold uppercase tracking-wider">Completed</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-xs">MK</div>
+                                    <span class="text-sm font-semibold">Muna Khalif</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">Fee Payment Received</td>
+                            <td class="px-6 py-4 text-sm text-slate-500">15 mins ago</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 rounded-lg text-xs font-bold uppercase tracking-wider">Paid</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-xs">OM</div>
+                                    <span class="text-sm font-semibold">Omar Mohamud</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">Class Attendance</td>
+                            <td class="px-6 py-4 text-sm text-slate-500">1 hour ago</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 rounded-lg text-xs font-bold uppercase tracking-wider">Present</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Role-Based Navigation Mock -->
+        <div class="glass p-6 rounded-2xl border flex flex-col gap-6">
+            <h3 class="font-bold text-lg">Quick Actions</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <button class="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-primary/5 hover:text-primary transition-colors border border-transparent hover:border-primary/20 group">
+                    <span class="material-symbols-outlined text-[32px] group-hover:scale-110 transition-transform">post_add</span>
+                    <span class="text-xs font-bold uppercase tracking-wider">New Post</span>
+                </button>
+                <button class="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-primary/5 hover:text-primary transition-colors border border-transparent hover:border-primary/20 group">
+                    <span class="material-symbols-outlined text-[32px] group-hover:scale-110 transition-transform">schedule_send</span>
+                    <span class="text-xs font-bold uppercase tracking-wider">Timetable</span>
+                </button>
+                <button class="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-primary/5 hover:text-primary transition-colors border border-transparent hover:border-primary/20 group">
+                    <span class="material-symbols-outlined text-[32px] group-hover:scale-110 transition-transform">mail</span>
+                    <span class="text-xs font-bold uppercase tracking-wider">Inbox</span>
+                </button>
+                <button class="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-primary/5 hover:text-primary transition-colors border border-transparent hover:border-primary/20 group">
+                    <span class="material-symbols-outlined text-[32px] group-hover:scale-110 transition-transform">help</span>
+                    <span class="text-xs font-bold uppercase tracking-wider">Support</span>
+                </button>
+            </div>
+
+            <div class="mt-auto p-4 rounded-xl bg-primary/10 border border-primary/20">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary">verified</span>
+                    <div>
+                        <p class="text-xs font-bold text-primary uppercase tracking-widest">System Status</p>
+                        <p class="text-sm font-medium">All systems operational</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

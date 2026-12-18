@@ -1,0 +1,149 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Enter Grades | FacultyOS{% endblock %}
+{% block header_title %}Grading Session{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+    <!-- Assessment Info Card -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl flex flex-wrap justify-between items-center gap-6">
+        <div>
+            <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase mb-2 inline-block">Score Entry</span>
+            <h2 class="text-3xl font-bold text-slate-900 dark:text-white">{{ assessment.name }}</h2>
+            <p class="text-slate-500 font-medium">{{ assessment.course.name }} • Max Marks: {{ assessment.max_marks }}</p>
+        </div>
+        <div class="flex gap-3">
+             {% if is_filtered %}
+             <a href="{% url 'enter_grades' assessment.id %}" class="bg-slate-100 text-slate-600 px-6 py-3 rounded-2xl font-bold hover:bg-slate-200 transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined uppercase">groups</span>
+                Show All Class
+            </a>
+            {% endif %}
+             <a href="{% url 'manage_assessments' %}" class="bg-white border border-slate-200 text-slate-600 px-6 py-3 rounded-2xl font-bold hover:bg-slate-50 transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined">cancel</span>
+                Cancel
+            </a>
+            <button type="submit" form="gradeForm" class="bg-primary text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined">save</span>
+                Save All Grades
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="glass px-6 py-4 rounded-[2rem] border border-white/20 shadow-xl flex items-center gap-4">
+        <span class="material-symbols-outlined text-slate-400">search</span>
+        <input
+            type="text"
+            id="studentSearch"
+            oninput="filterStudents(this.value)"
+            placeholder="Search by student ID or name..."
+            class="flex-1 bg-transparent outline-none text-slate-700 dark:text-slate-200 font-bold placeholder:text-slate-300 dark:placeholder:text-slate-600"
+        >
+        <span id="searchCount" class="text-[10px] font-black text-slate-300 uppercase tracking-widest"></span>
+    </div>
+
+    <!-- Student List Table -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl overflow-hidden">
+        {% if assessment.is_group and is_filtered %}
+        <div class="mb-8 p-6 bg-primary/5 rounded-3xl border border-primary/10 flex items-center justify-between gap-4">
+            <div>
+                <p class="text-sm font-bold text-primary italic">Group Grading Active</p>
+                <p class="text-xs text-slate-500">Entering a score here will apply it to all members below.</p>
+            </div>
+            <div class="flex gap-2">
+                <input type="number" id="bulkScore" step="0.01" max="{{ assessment.max_marks }}" 
+                    class="w-24 px-4 py-2 bg-white border border-primary/20 rounded-xl font-bold text-primary outline-none" placeholder="Score">
+                <button type="button" onclick="applyBulkScore()" class="bg-primary text-white px-4 py-2 rounded-xl text-xs font-bold">Apply to All</button>
+            </div>
+        </div>
+        {% endif %}
+        <form id="gradeForm" method="POST">
+            {% csrf_token %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 dark:bg-slate-900/50">
+                        <tr class="text-xs font-black text-slate-500 uppercase tracking-widest">
+                            <th class="px-6 py-4">Student</th>
+                            <th class="px-6 py-4">Classroom</th>
+                            <th class="px-6 py-4">Score / {{ assessment.max_marks }}</th>
+                            <th class="px-6 py-4">Feedback</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="studentsTableBody">
+                        {% for item in graded_students %}
+                        <tr id="student-{{ item.student.id }}"
+                            data-id="{{ item.student.student_id|lower }}"
+                            data-name="{{ item.student.user.get_full_name|lower }}"
+                            class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-all {% if request.GET.highlight == item.student.id|stringformat:'s' %}bg-primary/5 ring-2 ring-primary/20{% endif %}">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                                        {{ item.student.user.first_name|first }}{{ item.student.user.last_name|first }}
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-slate-900 dark:text-white">{{ item.student.user.get_full_name }}</p>
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{{ item.student.student_id }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm font-bold text-slate-600 dark:text-slate-300">{{ item.student.classroom.name }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <input type="number" name="score_{{ item.student.id }}" value="{{ item.score }}" 
+                                    step="0.01" max="{{ assessment.max_marks }}" min="0" autocomplete="off"
+                                    {% if request.GET.highlight == item.student.id|stringformat:'s' %}autofocus{% endif %}
+                                    class="w-24 px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="0.0">
+                            </td>
+                            <td class="px-6 py-4">
+                                <input type="text" name="feedback_{{ item.student.id }}" value="{{ item.feedback }}" autocomplete="off"
+                                    class="w-full px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                    placeholder="Optional comment...">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function filterStudents(query) {
+    const rows = document.querySelectorAll('#studentsTableBody tr');
+    const q = query.toLowerCase().trim();
+    let visible = 0;
+    rows.forEach(row => {
+        const id = row.getAttribute('data-id') || '';
+        const name = row.getAttribute('data-name') || '';
+        const match = !q || id.includes(q) || name.includes(q);
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+    });
+    document.getElementById('searchCount').textContent = q ? `${visible} found` : '';
+}
+
+function applyBulkScore() {
+    const score = document.getElementById('bulkScore').value;
+    if (score) {
+        document.querySelectorAll('input[name^="score_"]').forEach(input => {
+            input.value = score;
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const highlightId = urlParams.get('highlight');
+    if (highlightId) {
+        const row = document.getElementById(`student-${highlightId}`);
+        if (row) {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+});
+</script>
+{% endblock %}

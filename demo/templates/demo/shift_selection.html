@@ -1,0 +1,271 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Shift Selection | FacultyOS{% endblock %}
+{% block header_title %}Shift Selection{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-20">
+    <!-- Header Section -->
+    <div class="glass p-8 md:p-12 rounded-[3rem] border border-white/20 shadow-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest border border-white/10 mb-4">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    Holiday Period
+                </div>
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight mb-2">Shift Selection</h1>
+                <p class="text-slate-400 font-medium max-w-xl">
+                    Choose your preferred shift for the upcoming academic year. Submit your request with proper documentation.
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Academic Year</p>
+                    <p class="text-xl font-black text-indigo-400">{{ sys_config.academic_year|default:"2025-2026" }}</p>
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl text-indigo-400">schedule</span>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative blobs -->
+        <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Pending Requests -->
+    {% if pending_requests %}
+    <section class="space-y-6">
+        <div class="flex items-center justify-between px-4">
+            <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-amber-600">pending</span>
+                Your Pending Requests
+            </h3>
+            <span class="text-xs font-bold text-slate-400">{{ pending_requests|length }} Pending</span>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for request in pending_requests %}
+            <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex justify-between items-start mb-6">
+                    <div class="flex flex-col items-center justify-center w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 font-black shadow-inner">
+                        <span class="material-symbols-outlined text-2xl">schedule</span>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 border-amber-500/20 text-[9px] font-black uppercase tracking-widest border">
+                        {{ request.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">REQUESTED SHIFT</p>
+                        <h4 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors leading-tight">
+                            {{ request.get_requested_shift_display }}
+                        </h4>
+                    </div>
+
+                    <div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">REASON</p>
+                        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">{{ request.get_reason_display }}</p>
+                        {% if request.reason_detail %}
+                        <p class="text-xs text-slate-400 mt-1">{{ request.reason_detail|truncatechars:100 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+                            <span class="text-xs font-bold">Submitted: {{ request.created_at|date:"M d, Y" }}</span>
+                        </div>
+                        {% if request.work_document %}
+                        <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                            <span class="material-symbols-outlined text-[18px]">attach_file</span>
+                            <span class="text-xs font-bold">Document uploaded</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Shift Selection Form -->
+    <section class="space-y-6">
+        <div class="flex items-center justify-between px-4">
+            <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-indigo-600">how_to_reg</span>
+                Submit New Request
+            </h3>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl space-y-8">
+            {% csrf_token %}
+            
+            <!-- Shift Selection -->
+            <div class="space-y-6">
+                <h4 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-indigo-600">schedule</span>
+                    Choose Your Shift
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Morning Shift -->
+                    <label class="relative group cursor-pointer">
+                        <input type="radio" name="requested_shift" value="MORNING" class="peer sr-only" required>
+                        <div class="p-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-900/10 transition-all hover:border-blue-300">
+                            <div class="flex flex-col items-center text-center space-y-4">
+                                <div class="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <span class="material-symbols-outlined text-2xl text-blue-600 dark:text-blue-400">wb_sunny</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-slate-900 dark:text-white">Morning Shift</h5>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">8:30 AM - 1:00 PM</p>
+                                </div>
+                                <div class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+                                    <p class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                        {% if config.morning_shift_limit %}
+                                        Capacity: {{ morning_approved_count }} / {{ config.morning_shift_limit }}
+                                        {% else %}
+                                        No capacity limit
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- Afternoon Shift -->
+                    <label class="relative group cursor-pointer">
+                        <input type="radio" name="requested_shift" value="AFTERNOON" class="peer sr-only" required>
+                        <div class="p-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-900/10 transition-all hover:border-emerald-300">
+                            <div class="flex flex-col items-center text-center space-y-4">
+                                <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <span class="material-symbols-outlined text-2xl text-emerald-600 dark:text-emerald-400">wb_twilight</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-slate-900 dark:text-white">Afternoon Shift</h5>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">2:00 PM - 6:00 PM</p>
+                                </div>
+                                <div class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+                                    <p class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                        {% if config.afternoon_shift_limit %}
+                                        Capacity: {{ afternoon_approved_count }} / {{ config.afternoon_shift_limit }}
+                                        {% else %}
+                                        No capacity limit
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Reason Selection -->
+            <div class="space-y-6">
+                <h4 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-amber-600">help_outline</span>
+                    Reason for Selection
+                    {% if config.require_shift_reason %}
+                    <span class="text-rose-500">*</span>
+                    {% endif %}
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for choice_id, choice_label in ShiftRequest.REASON_CHOICES %}
+                    <label class="relative group cursor-pointer">
+                        <input type="radio" name="reason" value="{{ choice_id }}" 
+                            {% if config.require_shift_reason %}required{% endif %}
+                            class="peer sr-only">
+                        <div class="p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-900/10 transition-all hover:border-amber-300">
+                            <div class="flex items-center gap-3">
+                                <span class="material-symbols-outlined text-amber-600">radio_button_unchecked</span>
+                                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ choice_label }}</span>
+                            </div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <!-- Detailed Reason -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                        Detailed Explanation (Optional)
+                    </label>
+                    <textarea name="reason_detail" rows="4" 
+                        placeholder="Please provide more details about your reason for shift selection..."
+                        class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Work Document (if required for afternoon) -->
+            <div id="workDocumentSection" class="space-y-6 hidden">
+                <h4 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-rose-600">upload_file</span>
+                    Work Verification Document
+                    {% if config.require_work_document %}<span class="text-rose-500">*</span>{% endif %}
+                </h4>
+                
+                <div class="p-6 rounded-xl bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-800">
+                    <p class="text-sm text-rose-700 dark:text-rose-400 mb-4">
+                        <strong>Required for Afternoon Shift:</strong> Please upload a document that verifies your work schedule (employment letter, work schedule, etc.).
+                    </p>
+                    <div>
+                        <label class="block w-full cursor-pointer">
+                            <input type="file" name="work_document" 
+                                {% if config.require_work_document %}required{% endif %}
+                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-6">
+                <button type="submit" 
+                    class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-8 py-4 rounded-2xl font-bold shadow-xl hover:shadow-2xl transition-all flex items-center justify-center gap-2 group">
+                    <span class="material-symbols-outlined group-hover:scale-110 transition-transform">send</span>
+                    Submit Shift Request
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script>
+    // Show/hide work document section based on shift selection
+    document.querySelectorAll('input[name="requested_shift"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const workSection = document.getElementById('workDocumentSection');
+            if (this.value === 'AFTERNOON') {
+                workSection.classList.remove('hidden');
+            } else {
+                workSection.classList.add('hidden');
+            }
+        });
+    });
+
+    // Update radio button icons when selected
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            // Reset all icons in the same group
+            const name = this.getAttribute('name');
+            document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+                const icon = r.closest('label').querySelector('.material-symbols-outlined');
+                if (icon) {
+                    icon.textContent = 'radio_button_unchecked';
+                }
+            });
+            
+            // Set checked icon
+            const icon = this.closest('label').querySelector('.material-symbols-outlined');
+            if (icon) {
+                icon.textContent = 'radio_button_checked';
+            }
+        });
+    });
+</script>
+{% endblock %}

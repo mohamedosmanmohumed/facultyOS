@@ -1,0 +1,110 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Register Student | FacultyOS{% endblock %}
+{% block header_title %}Student Registration{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto pb-12">
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Register New Student</h2>
+        <p class="text-slate-500 dark:text-slate-400">Accounts are automatically created with forced password change enabled.</p>
+    </div>
+
+    <div class="glass p-8 sm:p-12 rounded-[2.5rem] border shadow-2xl">
+        <form method="POST" class="space-y-8">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Student ID (Username)</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3.5 text-slate-400 text-[20px]">badge</span>
+                        <input type="text" name="student_id" required placeholder="e.g. STU2026001" 
+                            class="block w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1 italic ml-1">* Password will be auto-generated as StudentID123</p>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Full Name</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3.5 text-slate-400 text-[20px]">person</span>
+                        <input type="text" name="fullname" required placeholder="Full academic name" 
+                            class="block w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Department</label>
+                    <select name="department" required class="block w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Assigned Classroom & Shift</label>
+                    <select name="classroom" required class="block w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                        {% for class in classrooms %}
+                        <option value="{{ class.id }}">{{ class.name }} ({{ class.level.name }} - {{ class.get_shift_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t dark:border-slate-800 flex flex-col sm:flex-row gap-4">
+                <button type="submit" class="flex-1 bg-primary text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3">
+                    <span class="material-symbols-outlined">how_to_reg</span>
+                    Register Student
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bulk Registration -->
+    <div class="mt-12">
+        <div class="mb-6">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Bulk Registration</h3>
+            <p class="text-slate-500 text-sm">Upload multiple students using an Excel spreadsheet.</p>
+        </div>
+
+        <div class="glass p-8 rounded-[2.5rem] border border-dashed border-slate-300 dark:border-slate-700 hover:border-primary/50 transition-all">
+            <div class="flex flex-col md:flex-row items-center gap-8">
+                <div class="flex-1 space-y-4">
+                    <div class="flex items-center gap-3 text-primary">
+                        <span class="material-symbols-outlined text-4xl">description</span>
+                        <div class="text-left">
+                            <p class="font-bold">Step 1: Get the template</p>
+                            <p class="text-xs text-slate-500">Download the formatted Excel file to ensure data compatibility.</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'download_student_template' %}" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-200 transition-all">
+                        <span class="material-symbols-outlined">download</span>
+                        Download Excel Template
+                    </a>
+                </div>
+
+                <div class="w-px h-24 bg-slate-200 dark:bg-slate-800 hidden md:block"></div>
+
+                <div class="flex-1 space-y-4">
+                    <div class="flex items-center gap-3 text-emerald-500">
+                        <span class="material-symbols-outlined text-4xl">cloud_upload</span>
+                        <div class="text-left">
+                            <p class="font-bold">Step 2: Upload File</p>
+                            <p class="text-xs text-slate-500">Select your completed Excel file to start bulk processing.</p>
+                        </div>
+                    </div>
+                    <form action="{% url 'bulk_register_students' %}" method="POST" enctype="multipart/form-data" class="flex gap-2">
+                        {% csrf_token %}
+                        <input type="file" name="excel_file" accept=".xlsx, .xls" required class="flex-1 text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+                        <button type="submit" class="bg-emerald-500 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/20">
+                            Upload
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

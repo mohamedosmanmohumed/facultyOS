@@ -1,0 +1,99 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}My Courses | FacultyOS{% endblock %}
+{% block header_title %}Academic Courses{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <form method="GET" class="glass p-4 rounded-2xl border border-white/20 flex items-center gap-3 w-fit">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Semester</label>
+        <select name="semester_id" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+            {% for sem in semesters %}
+                <option value="{{ sem.id }}" {% if selected_semester and sem.id == selected_semester.id %}selected{% endif %}>{{ sem.name }} - {{ sem.academic_year }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">View</button>
+    </form>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white">My Enrolled Courses</h2>
+            <p class="text-slate-500 dark:text-slate-400">View your active courses and contact your assigned instructors.</p>
+        </div>
+        <div class="px-4 py-2 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-2xl flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
+                <span class="material-symbols-outlined">school</span>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Classroom</p>
+                <p class="text-sm font-black text-indigo-900 dark:text-indigo-200">{{ student_profile.classroom.name }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for data in courses_list %}
+        <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-xl hover:shadow-2xl transition-all group overflow-hidden relative">
+            <!-- Decorative Gradient -->
+            <div class="absolute -right-12 -top-12 w-32 h-32 bg-indigo-600/5 rounded-full blur-3xl group-hover:bg-indigo-600/10 transition-colors"></div>
+            
+            <div class="relative z-10 space-y-6">
+                <!-- Course Header -->
+                <div class="flex items-start justify-between">
+                    <div class="space-y-1">
+                        <span class="px-3 py-1 bg-indigo-500/10 text-indigo-600 text-[10px] font-black uppercase tracking-wider rounded-lg">
+                            {{ data.course.code }}
+                        </span>
+                        <h3 class="text-xl font-black text-slate-900 dark:text-white">{{ data.course.name }}</h3>
+                    </div>
+                </div>
+
+                <!-- Instructor Info -->
+                <div class="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
+                            <span class="material-symbols-outlined text-[28px]">person</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Instructor</p>
+                            <p class="font-bold text-slate-800 dark:text-white truncate">{{ data.teacher.get_full_name|default:data.teacher.username }}</p>
+                        </div>
+                    </div>
+
+                    {% if data.teacher.phone %}
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 transition-all duration-300">
+                            <span class="material-symbols-outlined text-[24px]">call</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Phone Number</p>
+                            <a href="tel:{{ data.teacher.phone }}" class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline transition-all">
+                                {{ data.teacher.phone }}
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="pt-4">
+                        <a href="{% url 'view_course_outline' data.course.id %}" class="flex items-center justify-center gap-2 w-full py-3 bg-indigo-600 text-white rounded-2xl font-black shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/40 hover:-translate-y-0.5 transition-all">
+                            <span class="material-symbols-outlined text-[20px]">auto_stories</span>
+                            View Course Outline
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% empty %}
+        <div class="col-span-full py-20 px-8 text-center glass rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div class="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-slate-400">
+                <span class="material-symbols-outlined text-[40px]">library_books</span>
+            </div>
+            <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2">No assigned courses found</h3>
+            <p class="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Your course list is currently empty. Please contact the Dean if this is an error.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

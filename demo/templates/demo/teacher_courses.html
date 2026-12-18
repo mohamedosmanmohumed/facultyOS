@@ -1,0 +1,67 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}My Assigned Courses | FacultyOS{% endblock %}
+{% block header_title %}Assigned Courses{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header Card -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl"></div>
+        <div class="relative z-10">
+            <h2 class="text-3xl font-black text-slate-900 dark:text-white">Assigned Courses</h2>
+            <p class="text-slate-500 dark:text-slate-400 font-medium max-w-xl">All academic courses you are currently teaching across different classroom levels.</p>
+        </div>
+    </div>
+
+    <!-- Courses Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {% for item in assigned_courses %}
+        <div class="glass p-8 rounded-[2.5rem] border border-white/10 shadow-xl hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 relative group overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-indigo-500/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+            
+            <div class="relative z-10 space-y-6">
+                <div class="flex items-start justify-between">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shadow-inner group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
+                        <span class="material-symbols-outlined text-3xl">library_books</span>
+                    </div>
+                    <span class="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-full">
+                        {{ item.course.code }}
+                    </span>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="text-xl font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors">{{ item.course.name }}</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                        {{ item.course.description|default:"No course description available." }}
+                    </p>
+                </div>
+
+                <div class="pt-6 border-t border-slate-100 dark:border-slate-800">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Assigned Classrooms</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for classroom in item.classrooms %}
+                        <div class="px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Class {{ classroom.name }}</span>
+                            <span class="text-[9px] font-bold text-slate-400 uppercase">({{ classroom.level.name }})</span>
+                        </div>
+                        {% empty %}
+                        <p class="text-xs italic text-slate-400">No classrooms assigned yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-20 flex flex-col items-center justify-center space-y-4 glass rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-800">
+            <span class="material-symbols-outlined text-6xl text-slate-200 dark:text-slate-800">auto_stories</span>
+            <div class="text-center">
+                <h3 class="text-xl font-black text-slate-900 dark:text-white">No Assigned Courses</h3>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">You haven't been assigned any courses for this academic term yet.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

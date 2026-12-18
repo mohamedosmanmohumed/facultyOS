@@ -1,0 +1,133 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Manage Staff | FacultyOS{% endblock %}
+{% block header_title %}Staff Management{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+    <div>
+        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Staff Management</h2>
+        <p class="text-slate-500 dark:text-slate-400">Register and manage Teachers and Assistance Deans.</p>
+    </div>
+
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">person_add</span>
+            Register New Staff
+        </h3>
+        
+        <form method="POST" class="space-y-6">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Username -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Username</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3 text-slate-400 text-[20px]">badge</span>
+                        <input type="text" name="username" required placeholder="e.g. jdoe"
+                            class="block w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    </div>
+                </div>
+
+                <!-- Full Name -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Full Name</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3 text-slate-400 text-[20px]">person</span>
+                        <input type="text" name="fullname" required placeholder="e.g. John Doe"
+                            class="block w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    </div>
+                </div>
+
+                <!-- Role -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Role</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3 text-slate-400 text-[20px]">military_tech</span>
+                        <select name="role" required
+                            class="block w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all appearance-none">
+                            <option value="TEACHER">Teacher</option>
+                            <option value="ASSISTANCE_DEAN">Assistance Dean</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Phone -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 ml-1">Phone Number</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-3 text-slate-400 text-[20px]">call</span>
+                        <input type="text" name="phone" placeholder="e.g. +252..."
+                            class="block w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" class="w-full sm:w-auto bg-primary text-white px-8 py-3.5 rounded-2xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">add</span>
+                    Register Staff
+                </button>
+                <p class="mt-3 text-xs text-slate-500 italic">Credentials will be: username / username123</p>
+            </div>
+        </form>
+    </div>
+
+    <!-- Staff List -->
+    <div class="glass rounded-[2.5rem] border border-white/20 shadow-2xl overflow-hidden">
+        <div class="p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Active Staff</h3>
+            <span class="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold">{{ staff.count }} Total</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-slate-900/50">
+                        <th class="px-8 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Staff Member</th>
+                        <th class="px-8 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Username</th>
+                        <th class="px-8 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
+                        <th class="px-8 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Phone</th>
+                        <th class="px-8 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Joined</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for s in staff %}
+                    <tr class="group hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                        <td class="px-8 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                                    {{ s.first_name|slice:":1"|upper|default:s.username|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-slate-900 dark:text-white">{{ s.first_name|default:"Unnamed" }}</p>
+                                    <p class="text-xs text-slate-500">{{ s.email|default:"No email" }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-8 py-4">
+                            <code class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">{{ s.username }}</code>
+                        </td>
+                        <td class="px-8 py-4">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
+                                {% if s.role == 'ASSISTANCE_DEAN' %}bg-amber-100 text-amber-600{% else %}bg-blue-100 text-blue-600{% endif %}">
+                                {{ s.get_role_display }}
+                            </span>
+                        </td>
+                        <td class="px-8 py-4">
+                            <p class="text-sm text-slate-600 dark:text-slate-400">{{ s.phone|default:"-" }}</p>
+                        </td>
+                        <td class="px-8 py-4 text-right text-xs text-slate-400">
+                            {{ s.date_joined|date:"M d, Y" }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-8 py-12 text-center text-slate-500 italic">No staff members registered yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

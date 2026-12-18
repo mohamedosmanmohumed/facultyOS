@@ -1,0 +1,96 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Missed Attendance | FacultyOS{% endblock %}
+{% block header_title %}Missed Attendance{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="glass p-6 sm:p-8 rounded-[2.5rem] border border-red-500/20 shadow-2xl relative overflow-hidden bg-gradient-to-br from-white to-red-50/50 dark:from-slate-900 dark:to-red-900/10">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-red-500/10 rounded-full blur-3xl"></div>
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+                <a href="{% url 'dean_dashboard' %}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors mb-4">
+                    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                    Back to Dashboard
+                </a>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                    <span class="material-symbols-outlined text-red-500 text-3xl">event_busy</span>
+                    Missed Attendance
+                </h2>
+                <p class="text-slate-500 mt-2 font-medium">Track teachers who failed to submit attendance records on time.</p>
+            </div>
+            
+            <form method="get" class="flex items-center gap-3 bg-white/50 dark:bg-slate-800/50 p-2 pl-4 rounded-2xl border border-slate-200 dark:border-slate-700 backdrop-blur-sm">
+                <span class="material-symbols-outlined text-slate-400">calendar_month</span>
+                <input type="date" name="date" value="{{ date_str }}" onchange="this.form.submit()"
+                       class="bg-transparent border-none focus:ring-0 text-slate-900 dark:text-white font-bold text-sm py-2">
+            </form>
+        </div>
+    </div>
+
+    <!-- Missed Sessions List -->
+    {% if missed_sessions %}
+    <div class="glass rounded-[2rem] border shadow-xl overflow-hidden">
+        <div class="grid grid-cols-1 divide-y divide-slate-100 dark:divide-slate-800/50">
+            {% for session in missed_sessions %}
+            <div class="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                <div class="flex items-start gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-red-50 dark:bg-red-500/10 text-red-500 flex flex-col items-center justify-center shrink-0 border border-red-100 dark:border-red-500/20">
+                        <span class="text-xs font-black text-slate-400">SESSION</span>
+                        <span class="text-lg font-black">{{ session.session_number }}</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-3 flex-wrap mb-1">
+                            <h3 class="text-lg font-black text-slate-900 dark:text-white">{{ session.session.course.name }} <span class="text-sm font-bold text-slate-400">({{ session.session.course.code }})</span></h3>
+                            <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-lg">
+                                {{ session.session.classroom.name }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-4 text-sm text-slate-500 font-medium my-1">
+                            <span class="flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                                <strong class="text-slate-700 dark:text-slate-300">{{ session.date|date:"M d, Y" }}</strong>
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-4 text-sm text-slate-500 font-medium">
+                            <span class="flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[16px]">person</span>
+                                {{ session.session.teacher.get_full_name }}
+                            </span>
+                            <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                            <span class="flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[16px]">schedule</span>
+                                {{ session.session.start_time|time:"H:i" }} — {{ session.session.end_time|time:"H:i" }}
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+                
+                <div class="shrink-0 pl-16 lg:pl-0">
+                    <a href="{% url 'dean_unlock_attendance' session.session.id session.date_str %}"
+                       class="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-white rounded-xl text-sm font-black hover:bg-amber-600 hover:shadow-lg hover:-translate-y-0.5 transition-all shadow-amber-500/20"
+                       onclick="return confirm('Unlock this session for 10 minutes so {{ session.teacher.get_full_name }} can take attendance?')">
+                        <span class="material-symbols-outlined text-lg">lock_open</span> 
+                        Unlock (10 min)
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="glass p-16 rounded-[2.5rem] border text-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-emerald-50/30 dark:bg-emerald-900/10"></div>
+        <div class="relative z-10 flex flex-col items-center">
+            <div class="w-24 h-24 bg-emerald-100 dark:bg-emerald-500/20 rounded-full flex items-center justify-center mb-6 border-8 border-white dark:border-slate-900 shadow-xl">
+                <span class="material-symbols-outlined text-5xl text-emerald-500">celebration</span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-2">Excellent Compliance!</h3>
+            <p class="text-slate-500 font-medium max-w-md mx-auto text-lg">All teachers successfully submitted their attendance records for {{ date_str }}.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

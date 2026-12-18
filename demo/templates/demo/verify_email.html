@@ -1,0 +1,67 @@
+{% extends 'demo/base.html' %}
+{% load static %}
+
+{% block title %}Verify Email - FacultyOS{% endblock %}
+
+{% block content %}
+<main class="w-full min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4 transition-colors duration-300">
+    <div class="relative w-full max-w-md">
+        
+        <!-- Background Decorations -->
+        <div class="absolute -top-10 -right-10 w-40 h-40 bg-primary/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-indigo-500/20 rounded-full blur-3xl"></div>
+        
+        <div class="glass p-8 md:p-10 rounded-[2.5rem] border border-white/20 shadow-2xl relative z-10 text-center">
+            
+            <div class="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-6">
+                <span class="material-symbols-outlined text-4xl text-primary animate-pulse">mark_email_read</span>
+            </div>
+            
+            <h1 class="text-3xl font-black text-slate-900 dark:text-white mb-3">Verify Your Email</h1>
+            <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+                We've sent a 6-digit confirmation code to <br>
+                <strong class="text-primary">{{ request.user.email }}</strong>. <br>
+                Please enter it below to verify your account.
+            </p>
+
+            <form method="POST" action="{% url 'verify_email' %}" class="space-y-6">
+                {% csrf_token %}
+                
+                {% if messages %}
+                    <div class="space-y-3">
+                        {% for message in messages %}
+                            <div class="p-4 rounded-2xl text-sm font-bold flex items-center gap-3 backdrop-blur-md {% if message.tags == 'success' %}bg-emerald-500/10 text-emerald-600 border border-emerald-500/20{% elif message.tags == 'error' %}bg-red-500/10 text-red-600 border border-red-500/20{% else %}bg-blue-500/10 text-blue-600 border border-blue-500/20{% endif %}">
+                                <span class="material-symbols-outlined">{% if message.tags == 'success' %}check_circle{% elif message.tags == 'error' %}error{% else %}info{% endif %}</span>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div>
+                    <label class="sr-only">Verification Code</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-4 top-4 text-slate-400">pin</span>
+                        <input type="text" name="code" required maxlength="6" pattern="[0-9]{6}" autocomplete="off"
+                            placeholder="000000"
+                            class="block w-full text-center tracking-[1em] font-mono text-2xl pl-12 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all text-slate-800 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-gradient-to-r from-primary to-indigo-600 text-white px-6 py-4 rounded-2xl font-bold shadow-xl shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-1 transition-all duration-300">
+                        Verify My Email
+                    </button>
+                </div>
+            </form>
+            
+            <div class="mt-8 text-sm font-medium text-slate-500 space-y-2">
+                <p>Didn't receive the email? <br> <a href="{% url 'resend_verification_code' %}" class="text-primary hover:underline font-bold">Resend verification code</a></p>
+                <div class="h-px w-12 bg-slate-200 dark:bg-slate-800 mx-auto my-4"></div>
+                <p><a href="{% url 'profile' %}" class="text-slate-400 hover:text-primary transition-colors">Wrong email? Go back to profile</a></p>
+            </div>
+
+        </div>
+    </div>
+</main>
+{% endblock %}

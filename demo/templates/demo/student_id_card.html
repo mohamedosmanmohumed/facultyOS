@@ -1,0 +1,117 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Student ID Card | FacultyOS{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-6 sm:py-12 px-4 no-select select-none">
+    <div class="mb-6 sm:mb-8 text-center no-print">
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white">Official Student ID</h2>
+        <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+            <button onclick="window.print()" class="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 bg-purple-600 text-white rounded-xl sm:rounded-2xl font-bold shadow-xl hover:bg-purple-700 transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[20px]">print</span>
+                Print ID Card
+            </button>
+            <a href="{% url 'profile' %}" class="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl sm:rounded-2xl font-bold hover:bg-slate-200 transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[20px]">person</span>
+                Back to Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- ID Card Container -->
+    <div id="id-card" class="mx-auto bg-[#fefdfa] border-[1.5px] border-slate-300 w-full max-w-[550px] aspect-auto sm:aspect-[1.58/1] overflow-hidden shadow-2xl flex flex-col" style="font-family: Arial, sans-serif;">
+        <!-- Header Row -->
+        <div class="min-h-[80px] sm:h-[110px] border-b-2 border-slate-200 flex flex-col justify-center px-4 sm:px-8 bg-white relative py-4 sm:py-0">
+            <div class="flex items-center gap-3 sm:gap-0">
+                <!-- Logo -->
+                <div class="w-12 h-12 sm:w-16 sm:h-16 flex-shrink-0">
+                    {% if config.logo %}
+                    <img src="{{ config.logo.url }}" alt="Logo" class="h-full w-full object-contain">
+                    {% else %}
+                    <div class="w-full h-full bg-slate-100 rounded-full flex items-center justify-center text-[8px] sm:text-[10px] font-bold">LOGO</div>
+                    {% endif %}
+                </div>
+                <!-- Title & Centered Subtitle -->
+                <div class="sm:ml-6 flex-1 overflow-hidden">
+                    <h1 class="text-[16px] sm:text-[22px] font-black tracking-tighter uppercase whitespace-nowrap text-[#6366f1] text-center sm:text-left">{{ config.university_name }}</h1>
+                    <div class="mt-1 sm:mt-2 w-full flex justify-center sm:pr-16 text-center"> 
+                        <h2 class="text-xs sm:text-lg font-bold text-slate-500 uppercase tracking-wide whitespace-nowrap">Student Identification Card</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body Row -->
+        <div class="flex-1 flex flex-col sm:flex-row p-4 sm:p-8 gap-4 sm:gap-8">
+            <!-- Left Side: Photo -->
+            <div class="w-full sm:w-[145px] flex justify-center sm:block">
+                <div class="w-[120px] h-[145px] sm:w-[145px] sm:h-[175px] bg-[#f1f5f9] border-2 border-slate-300 overflow-hidden shadow-sm">
+                    {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" class="w-full h-full object-cover">
+                    {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-slate-300 text-xs">PHOTO</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Side: Details & Barcode -->
+            <div class="flex-1 flex flex-col justify-between overflow-hidden">
+                <!-- Info List -->
+                <div class="space-y-2 sm:space-y-3">
+                    <div class="flex items-center">
+                        <span class="text-xs sm:text-[16px] font-black w-20 sm:w-24 flex-shrink-0 text-slate-900">Name:</span>
+                        <span class="text-xs sm:text-[16px] font-bold text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ user.get_full_name|default:user.username|title }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-xs sm:text-[16px] font-black w-20 sm:w-24 flex-shrink-0 text-slate-900">College:</span>
+                        <span class="text-xs sm:text-[16px] font-bold text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ config.faculty_name }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-xs sm:text-[16px] font-black w-20 sm:w-24 flex-shrink-0 text-slate-900">Faculty:</span>
+                        <span class="text-xs sm:text-[16px] font-bold text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ student.department.name }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-xs sm:text-[16px] font-black w-20 sm:w-24 flex-shrink-0 text-slate-900">Ex.Date:</span>
+                        <span class="text-xs sm:text-[16px] font-bold text-slate-700">{{ student.expiry_year|default:"2029" }}</span>
+                    </div>
+                </div>
+
+                <!-- Footer Row: ID No & Barcode side by side -->
+                <div class="flex items-center gap-2 sm:gap-4 border-t border-slate-100 pt-3 sm:pt-4">
+                    <div class="flex-shrink-0">
+                        <p class="text-[14px] sm:text-[18px] font-black text-slate-900 leading-none">ID No</p>
+                    </div>
+                    <div class="flex-1 text-center">
+                        <p class="barcode text-3xl sm:text-5xl text-slate-800 leading-none h-8 sm:h-10 overflow-hidden">*{{ student.student_id }}*</p>
+                        <p class="text-[10px] sm:text-md font-black tracking-[0.3em] sm:tracking-[0.5em] text-slate-600 mt-0.5">{{ student.student_id }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Libre+Barcode+39&display=swap');
+    
+    .barcode {
+        font-family: 'Libre Barcode 39', cursive;
+    }
+
+    #id-card {
+        background-color: #fdfdfb;
+    }
+
+    @media print {
+        .no-print { display: none !important; }
+        body { background: white !important; padding: 0 !important; margin: 0 !important; }
+        #id-card { 
+            box-shadow: none !important; 
+            border: 1px solid #ccc !important;
+            margin: 0 auto !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+{% endblock %}

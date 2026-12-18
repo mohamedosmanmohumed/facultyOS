@@ -1,0 +1,149 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}My Schedule | FacultyOS{% endblock %}
+{% block header_title %}Weekly Timetable{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .dark .glass-card {
+        background: rgba(15, 23, 42, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <form method="GET" class="glass p-4 rounded-2xl border border-white/20 flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-fit">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Semester</label>
+        <select name="semester_id" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+            {% for sem in semesters %}
+                <option value="{{ sem.id }}" {% if selected_semester and sem.id == selected_semester.id %}selected{% endif %}>{{ sem.name }} - {{ sem.academic_year }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">View</button>
+    </form>
+
+    <!-- Header Card -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 bg-indigo-500/10 text-indigo-600 text-[10px] font-black uppercase tracking-widest rounded-lg">
+                        {{ student_profile.classroom.get_shift_display }} Shift
+                    </span>
+                    <span class="text-slate-400 font-bold text-sm">•</span>
+                    <span class="text-slate-500 dark:text-slate-400 font-bold text-sm">{{ student_profile.classroom.level.name }}</span>
+                </div>
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white">Class {{ student_profile.classroom.name }} Schedule</h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium max-w-xl">Your official weekly academic schedule as assigned by the Dean's office.</p>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Academic Year</p>
+                    <p class="text-lg font-black text-slate-900 dark:text-white">{{ config.academic_year }}</p>
+                </div>
+                <div class="w-16 h-16 rounded-[1.5rem] bg-indigo-600 flex items-center justify-center text-white shadow-xl shadow-indigo-600/20">
+                    <span class="material-symbols-outlined text-3xl">calendar_month</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Timetable -->
+    <div class="md:hidden glass rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden p-4 space-y-4">
+        {% for row in schedule_rows %}
+        <div class="rounded-2xl border border-slate-200/60 dark:border-slate-800 bg-white/40 dark:bg-slate-900/20 p-4 space-y-3">
+            <h3 class="text-base font-black text-slate-900 dark:text-white">{{ row.day_name }}</h3>
+            <div class="space-y-3">
+                {% for session in row.sessions %}
+                <div class="rounded-2xl border border-slate-100 dark:border-slate-800/60 p-3 bg-slate-50/40 dark:bg-slate-900/30">
+                    <p class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-2">Session #{{ forloop.counter }}</p>
+                    {% if session %}
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-black text-indigo-500 uppercase tracking-widest">{{ session.course.code }}</p>
+                        <h4 class="text-sm font-black text-slate-800 dark:text-white leading-tight">{{ session.course.name }}</h4>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                            {{ session.teacher.get_full_name|default:session.teacher.username }}
+                        </p>
+                    </div>
+                    {% else %}
+                    <div class="flex items-center gap-2 text-slate-400 dark:text-slate-600">
+                        <span class="material-symbols-outlined text-base">bedtime</span>
+                        <span class="text-[11px] font-black uppercase tracking-widest">Session Off</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Desktop/Tablet Timetable (Days as rows, Sessions as columns) -->
+    <div class="glass rounded-[3rem] border border-white/10 shadow-2xl overflow-hidden">
+        <div class="hidden md:block overflow-x-auto p-6 lg:p-10">
+            <table class="w-full min-w-[900px] border-separate border-spacing-3">
+                <thead>
+                    <tr>
+                        <th class="p-4 text-center text-slate-400 font-black text-[10px] uppercase tracking-widest rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                            Day / Slot
+                        </th>
+                        {% for slot_num in session_slots_range %}
+                        <th class="p-4 text-center rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                            <p class="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Session #{{ slot_num }}</p>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in schedule_rows %}
+                    <tr>
+                        <th class="align-top p-4 bg-slate-50/50 dark:bg-slate-900/10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-black text-lg min-w-[120px]">
+                            {{ row.day_name }}
+                        </th>
+                        {% for session in row.sessions %}
+                        <td class="min-h-[140px] p-2 align-top">
+                            {% if session %}
+                            <div class="h-full w-full p-6 glass-card rounded-[2rem] border-l-4 border-l-indigo-600 flex flex-col justify-between group hover:scale-[1.02] hover:bg-white dark:hover:bg-slate-800 transition-all duration-300 min-h-[140px]">
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[9px] font-black text-indigo-500 uppercase tracking-widest">{{ session.course.code }}</span>
+                                        <span class="material-symbols-outlined text-slate-200 group-hover:text-indigo-500 transition-colors">school</span>
+                                    </div>
+                                    <h4 class="text-sm font-black text-slate-800 dark:text-white leading-tight">{{ session.course.name }}</h4>
+                                </div>
+                                
+                                <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/50">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                            <span class="material-symbols-outlined text-[14px]">person</span>
+                                        </div>
+                                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white transition-colors truncate">
+                                            {{ session.teacher.get_full_name|default:session.teacher.username|truncatechars:15 }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="h-full w-full rounded-[2rem] border border-dashed border-slate-100 dark:border-slate-800/50 bg-slate-50/30 dark:bg-slate-900/10 flex flex-col items-center justify-center gap-2 group transition-all duration-300 min-h-[140px]">
+                                <span class="material-symbols-outlined text-3xl text-slate-200 dark:text-slate-800 group-hover:text-red-400/30 transition-colors">bedtime</span>
+                                <span class="text-[10px] font-black text-slate-300 dark:text-slate-700 uppercase tracking-[0.2em]">Session Off</span>
+                            </div>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

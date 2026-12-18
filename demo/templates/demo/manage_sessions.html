@@ -1,0 +1,629 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Daily Schedule | FacultyOS{% endblock %}
+{% block header_title %}Timetable Management{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12">
+    <!-- Header Section -->
+    <div class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl relative overflow-hidden bg-gradient-to-br from-white/40 to-white/10 dark:from-slate-800/40 dark:to-slate-900/10">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Active Timetable</h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">Build and manage the weekly session schedule for all classes.</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="document.getElementById('configModal').classList.remove('hidden')" 
+                        class="px-6 py-3 bg-white/50 hover:bg-white border border-slate-200 text-slate-700 rounded-2xl font-bold transition-all shadow-sm">
+                    <span class="material-symbols-outlined align-middle">settings</span> Grid Settings
+                </button>
+                <button onclick="document.getElementById('addSessionModal').classList.remove('hidden')" 
+                        class="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
+                    <span class="material-symbols-outlined">calendar_add_on</span>
+                    Schedule Session
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-lg mb-8 bg-white/50 dark:bg-slate-900/50">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
+            <!-- Shift Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Shift</label>
+                <select name="shift" onchange="this.form.submit()" class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium">
+                    <option value="">All Shifts</option>
+                    {% for shift_code, shift_name in shifts %}
+                        <option value="{{ shift_code }}" {% if selected_shift == shift_code %}selected{% endif %}>{{ shift_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Department Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Department</label>
+                <select name="department_id" onchange="this.form.submit()" class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if selected_department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Level Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Level</label>
+                <select name="level_id" onchange="this.form.submit()" class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium">
+                    <option value="">All Levels</option>
+                    {% for lvl in levels %}
+                        <option value="{{ lvl.id }}" {% if selected_level_id == lvl.id %}selected{% endif %}>{{ lvl.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Classroom Filter -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Classroom</label>
+                <select name="classroom_id" required onchange="this.form.submit()" class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-500/30 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-bold text-indigo-700 dark:text-indigo-400">
+                    <option value="" disabled selected>Select Classroom</option>
+                    {% for classroom in classrooms %}
+                        <option value="{{ classroom.id }}" {% if selected_classroom_id == classroom.id %}selected{% endif %}>{{ classroom.name }} ({{ classroom.get_shift_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="flex gap-2">
+                <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-500/20 transition-all active:scale-95 text-sm">
+                    Filter
+                </button>
+                {% if selected_department_id or selected_level_id or selected_shift %}
+                <a href="{% url 'manage_sessions' %}" class="px-4 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 rounded-xl font-bold transition-all text-sm flex items-center justify-center">
+                    <span class="material-symbols-outlined text-sm">filter_alt_off</span>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Targeted Grid Timetable View -->
+    {% if structured_timetable %}
+    <div class="mb-12">
+        <div class="flex items-center justify-between mb-6 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <h3 class="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-indigo-500">meeting_room</span>
+                {{ structured_timetable.classroom.name }}
+            </h3>
+            <div class="flex items-center gap-3">
+                <span class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold">{{ structured_timetable.classroom.level.name }}</span>
+                <span class="px-3 py-1 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-bold border border-indigo-100 dark:border-indigo-800">{{ structured_timetable.classroom.get_shift_display }} Shift</span>
+            </div>
+        </div>
+        
+        <div class="glass rounded-3xl border border-white/20 shadow-xl overflow-x-auto p-6 bg-white dark:bg-slate-900">
+            <div class="min-w-max">
+                <!-- Header Row -->
+                <div class="flex mb-4">
+                    <div class="w-32 shrink-0 px-4 py-3 bg-slate-50/50 dark:bg-slate-800/50 rounded-xl mr-4 flex items-center justify-center border border-slate-200/50 dark:border-slate-700/50">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Day \ Session</span>
+                    </div>
+                    {% for slot in structured_timetable.header_slots %}
+                        {% if slot.type == 'session' %}
+                        <div class="w-48 shrink-0 px-4 py-3 bg-indigo-50/50 dark:bg-indigo-900/20 rounded-xl mr-4 flex flex-col items-center justify-center border border-indigo-100 dark:border-indigo-800/50 shadow-sm">
+                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase">Session {{ slot.number }}</span>
+                            <span class="text-[9px] text-indigo-400 font-mono mt-1 bg-white/50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</span>
+                        </div>
+                        {% else %}
+                        <div class="w-24 shrink-0 px-2 py-3 bg-amber-50/50 dark:bg-amber-900/10 rounded-xl mr-4 flex flex-col items-center justify-center border border-amber-100 dark:border-amber-800/50 shadow-sm">
+                            <span class="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase">Break</span>
+                            <span class="text-[8px] text-amber-500 font-mono mt-1">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</span>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <!-- Day Rows -->
+                {% for row in structured_timetable.rows %}
+                <div class="flex mb-4">
+                    <!-- Row Header (Day Name) -->
+                    <div class="w-32 shrink-0 px-4 py-3 bg-slate-50/50 dark:bg-slate-800/50 rounded-xl mr-4 flex items-center justify-center border border-slate-200/50 dark:border-slate-700/50">
+                        <span class="text-sm font-black text-slate-700 dark:text-slate-300 uppercase">{{ row.day_name }}</span>
+                    </div>
+
+                    <!-- Cells for each Session/Break -->
+                    {% for cell in row.cells %}
+                        {% if cell.type == 'session' %}
+                        <div class="w-48 shrink-0 p-3 bg-slate-50/30 dark:bg-slate-800/30 rounded-xl border border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-50 transition-colors mr-4 group relative min-h-[120px]">
+                            {% if cell.data %}
+                                <div class="absolute inset-1 bg-white dark:bg-slate-800 rounded-lg p-3 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col justify-between z-10 cursor-pointer hover:shadow-md transition-all active:scale-[0.98]"
+                                     onclick="openAddSessionModal('{{ cell.day_code }}', '{{ cell.slot_info.number }}', '{{ structured_timetable.classroom.id }}', '{{ structured_timetable.policy }}', '{{ cell.data.course.id }}', '{{ cell.data.teacher.id }}')">
+                                    <!-- Hover Label -->
+                                    <div class="absolute inset-0 bg-indigo-500/10 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center rounded-lg z-20 pointer-events-none">
+                                        <div class="bg-indigo-600 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-lg transform translate-y-1 group-hover:translate-y-0 transition-all duration-300">
+                                            EDIT
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-start gap-1">
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white leading-tight">{{ cell.data.course.code }}</span>
+                                        <form method="POST" class="inline" onsubmit="return confirm('Remove this session?')">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_session">
+                                            <input type="hidden" name="session_id" value="{{ cell.data.id }}">
+                                            <button type="submit" class="text-red-400 hover:text-red-600">
+                                                <span class="material-symbols-outlined text-[16px]">close</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div class="flex items-center gap-1 mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+                                        <div class="w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-[8px] font-bold">{{ cell.data.teacher.first_name|slice:":1" }}</div>
+                                        <span class="text-xs text-slate-600 dark:text-slate-400 truncate">{{ cell.data.teacher.first_name }}</span>
+                                    </div>
+                                    <div class="text-[9px] text-slate-400 mt-2 font-mono">
+                                        {{ cell.data.start_time|time:"H:i" }} - {{ cell.data.end_time|time:"H:i" }}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <!-- Quick Add Button -->
+                                {% if structured_timetable.policy == 'ONE_COURSE' %}
+                                    {% if cell.slot_info.number == 1 %}
+                                        <button class="absolute inset-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-slate-400 hover:text-indigo-500 hover:border-indigo-400 hover:bg-indigo-50/50 bg-transparent cursor-pointer z-0"
+                                                onclick="openAddSessionModal('{{ cell.day_code }}', '{{ cell.slot_info.number }}', '{{ structured_timetable.classroom.id }}', '{{ structured_timetable.policy }}')">
+                                            <span class="material-symbols-outlined">add</span>
+                                            <span class="text-[10px] font-bold uppercase mt-1">Assign Course</span>
+                                        </button>
+                                    {% else %}
+                                        <div class="absolute inset-2 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <span class="text-[8px] font-black text-slate-300 dark:text-slate-600 uppercase tracking-tighter text-center px-4 leading-tight">Controlled by Policy</span>
+                                        </div>
+                                    {% endif %}
+                                {% elif structured_timetable.policy == 'TWO_COURSES' %}
+                                    {% if cell.slot_info.number == 1 or cell.slot_info.number == structured_timetable.break_after|add:1 %}
+                                        <button class="absolute inset-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-slate-400 hover:text-indigo-500 hover:border-indigo-400 hover:bg-indigo-50/50 bg-transparent cursor-pointer z-0"
+                                                onclick="openAddSessionModal('{{ cell.day_code }}', '{{ cell.slot_info.number }}', '{{ structured_timetable.classroom.id }}')">
+                                            <span class="material-symbols-outlined">add</span>
+                                            <span class="text-[10px] font-bold uppercase mt-1">Assign Block</span>
+                                        </button>
+                                    {% else %}
+                                        <div class="absolute inset-2 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <span class="text-[8px] font-black text-slate-300 dark:text-slate-600 uppercase tracking-tighter text-center px-4 leading-tight">Controlled by Policy</span>
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <button class="absolute inset-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-slate-400 hover:text-indigo-500 hover:border-indigo-400 hover:bg-indigo-50/50 bg-transparent cursor-pointer z-0"
+                                            onclick="openAddSessionModal('{{ cell.day_code }}', '{{ cell.slot_info.number }}', '{{ structured_timetable.classroom.id }}')">
+                                        <span class="material-symbols-outlined">add</span>
+                                        <span class="text-[10px] font-bold uppercase mt-1">Add</span>
+                                    </button>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <!-- Break Cell -->
+                        <div class="w-24 shrink-0 bg-amber-50/10 dark:bg-amber-900/5 rounded-xl border border-dashed border-amber-200/30 dark:border-amber-800/30 mr-4 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-amber-200/50">coffee</span>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="glass p-16 text-center rounded-[3rem] border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="w-24 h-24 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-6">
+            <span class="material-symbols-outlined text-5xl">grid_view</span>
+        </div>
+        <h3 class="text-2xl font-black text-slate-800 dark:text-white mb-2">Select a Classroom</h3>
+        <p class="text-slate-500 max-w-md mx-auto">Use the filters above to select a specific Department, Level, Shift, and Classroom to display and manage its timetable.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Configuration Modal -->
+<div id="configModal" class="fixed inset-0 z-[100] hidden overflow-y-auto custom-scrollbar">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="document.getElementById('configModal').classList.add('hidden')"></div>
+    
+    <!-- Modal Container (Centering) -->
+    <div class="relative min-h-screen flex items-center justify-center p-4 md:p-10 pointer-events-none">
+        <div class="glass w-full max-w-xl rounded-[2.5rem] border border-white/20 shadow-2xl animate-in fade-in zoom-in duration-200 pointer-events-auto">
+            <div class="p-6 md:p-8">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Timetable Configuration</h3>
+                    <button onclick="document.getElementById('configModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <form method="POST" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="configure_sessions">
+                    
+                    <div class="space-y-6">
+                        <!-- 1. Work Days -->
+                        <div class="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-4">Step 1: Select Work Days</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                {% for day_code, day_name in days %}
+                                <label class="flex items-center gap-2 cursor-pointer p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-500/50 transition-all">
+                                    <input type="checkbox" name="work_days" value="{{ day_code }}" class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
+                                    {% if day_code in config.work_days %}checked{% endif %}>
+                                    <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ day_name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- 2. Shift Selector -->
+                        <div class="bg-indigo-50/30 dark:bg-indigo-900/10 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-900/30">
+                            <label class="text-xs font-black text-indigo-400 uppercase tracking-widest block mb-4">Step 2: Choose Shift to Configure</label>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <button type="button" onclick="toggleShiftConfig('morning')" id="btn-morning"
+                                        class="py-4 rounded-xl font-bold transition-all border-2 border-indigo-500 bg-indigo-500 text-white shadow-lg shadow-indigo-500/20">
+                                    <span class="material-symbols-outlined block mb-1">light_mode</span>
+                                    Morning
+                                </button>
+                                <button type="button" onclick="toggleShiftConfig('afternoon')" id="btn-afternoon"
+                                        class="py-4 rounded-xl font-bold transition-all border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined block mb-1">dark_mode</span>
+                                    Afternoon
+                                </button>
+                                <button type="button" onclick="toggleShiftConfig('fresh')" id="btn-fresh"
+                                        class="py-4 rounded-xl font-bold transition-all border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined block mb-1">eco</span>
+                                    Fresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Shift Settings -->
+                        <!-- Morning Settings -->
+                        <div id="config-morning" class="space-y-6">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="col-span-2">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Morning Course Policy</label>
+                                    <select name="morning_policy" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                                        <option value="ONE_COURSE" {% if config.morning_policy == 'ONE_COURSE' %}selected{% endif %}>Policy 1: One Course Per Day (Whole Block)</option>
+                                        <option value="TWO_COURSES" {% if config.morning_policy == 'TWO_COURSES' %}selected{% endif %}>Policy 2: Two Courses Per Day (Pre/Post Break)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Sessions Count</label>
+                                    <input type="number" name="morning_session_slots" id="mor_slots" value="{{ config.morning_session_slots }}" required min="1" max="15"
+                                           oninput="renderDurationInputs('morning')"
+                                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Start Time</label>
+                                    <input type="time" name="morning_session_start_time" value="{{ config.morning_session_start_time|time:'H:i' }}" required
+                                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div class="col-span-2 grid grid-cols-2 gap-4 p-4 bg-amber-50/50 rounded-xl border border-amber-100">
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break After Session</label>
+                                        <input type="number" name="morning_break_after_slot" value="{{ config.morning_break_after_slot }}" required min="1" max="15"
+                                               class="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break Duration (mins)</label>
+                                        <input type="number" name="morning_break_duration" value="{{ config.morning_break_duration }}" required min="0" max="120"
+                                               class="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Dynamic Durations -->
+                            <div>
+                                <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-3">Individual Session Durations (Minutes)</label>
+                                <div id="morning-durations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3" data-current="{{ config.morning_session_durations }}">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Afternoon Settings -->
+                        <div id="config-afternoon" class="space-y-6 hidden">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="col-span-2">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Afternoon Course Policy</label>
+                                    <select name="afternoon_policy" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                                        <option value="ONE_COURSE" {% if config.afternoon_policy == 'ONE_COURSE' %}selected{% endif %}>Policy 1: One Course Per Day (Whole Block)</option>
+                                        <option value="TWO_COURSES" {% if config.afternoon_policy == 'TWO_COURSES' %}selected{% endif %}>Policy 2: Two Courses Per Day (Pre/Post Break)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Sessions Count</label>
+                                    <input type="number" name="afternoon_session_slots" id="aft_slots" value="{{ config.afternoon_session_slots }}" required min="1" max="15"
+                                           oninput="renderDurationInputs('afternoon')"
+                                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Start Time</label>
+                                    <input type="time" name="afternoon_session_start_time" value="{{ config.afternoon_session_start_time|time:'H:i' }}" required
+                                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div class="col-span-2 grid grid-cols-2 gap-4 p-4 bg-amber-50/50 rounded-xl border border-amber-100">
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break After Session</label>
+                                        <input type="number" name="afternoon_break_after_slot" value="{{ config.afternoon_break_after_slot }}" required min="1" max="15"
+                                               class="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break Duration (mins)</label>
+                                        <input type="number" name="afternoon_break_duration" value="{{ config.afternoon_break_duration }}" required min="0" max="120"
+                                               class="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Dynamic Durations -->
+                            <div>
+                                <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-3">Individual Session Durations (Minutes)</label>
+                                <div id="afternoon-durations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3" data-current="{{ config.afternoon_session_durations }}">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Fresh Settings -->
+                        <div id="config-fresh" class="space-y-6 hidden">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="col-span-2">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Fresh Course Policy</label>
+                                    <select name="fresh_policy" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
+                                        <option value="ONE_COURSE" {% if config.fresh_policy == 'ONE_COURSE' %}selected{% endif %}>Policy 1: One Course Per Day (Whole Block)</option>
+                                        <option value="TWO_COURSES" {% if config.fresh_policy == 'TWO_COURSES' %}selected{% endif %}>Policy 2: Two Courses Per Day (Pre/Post Break)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Sessions Count</label>
+                                    <input type="number" name="fresh_session_slots" id="fre_slots" value="{{ config.fresh_session_slots }}" required min="1" max="15"
+                                           oninput="renderDurationInputs('fresh')"
+                                           class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Start Time</label>
+                                    <input type="time" name="fresh_session_start_time" value="{{ config.fresh_session_start_time|time:'H:i' }}" required
+                                           class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div class="col-span-2 grid grid-cols-2 gap-4 p-4 bg-amber-50/50 dark:bg-amber-900/10 rounded-xl border border-amber-100 dark:border-amber-900/30">
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break After Session</label>
+                                        <input type="number" name="fresh_break_after_slot" value="{{ config.fresh_break_after_slot }}" required min="1" max="15"
+                                               class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/30 rounded-xl outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-black text-amber-600 uppercase mb-2 block">Break Duration (mins)</label>
+                                        <input type="number" name="fresh_break_duration" value="{{ config.fresh_break_duration }}" required min="0" max="120"
+                                               class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/30 rounded-xl outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Dynamic Durations -->
+                            <div>
+                                <label class="text-xs font-black text-slate-400 uppercase tracking-widest block mb-3">Individual Session Durations (Minutes)</label>
+                                <div id="fresh-durations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3" data-current="{{ config.fresh_session_durations }}">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
+                        <button type="submit" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl shadow-indigo-500/20 transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined">save</span>
+                            Apply Global Configuration
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleShiftConfig(shift) {
+    const shifts = ['morning', 'afternoon', 'fresh'];
+    shifts.forEach(s => {
+        const configEl = document.getElementById('config-' + s);
+        const btn = document.getElementById('btn-' + s);
+        
+        if (configEl) configEl.classList.toggle('hidden', s !== shift);
+        if (btn) {
+            if (s === shift) {
+                btn.className = "py-4 rounded-xl font-bold transition-all border-2 border-indigo-500 bg-indigo-500 text-white shadow-lg shadow-indigo-500/20";
+            } else {
+                btn.className = "py-4 rounded-xl font-bold transition-all border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400";
+            }
+        }
+    });
+}
+
+function renderDurationInputs(shift) {
+    let slotId = 'mor_slots';
+    if (shift === 'afternoon') slotId = 'aft_slots';
+    if (shift === 'fresh') slotId = 'fre_slots';
+    
+    const slotsEl = document.getElementById(slotId);
+    if (!slotsEl) return;
+    
+    const slots = parseInt(slotsEl.value) || 0;
+    const container = document.getElementById(shift + '-durations-grid');
+    if (!container) return;
+    
+    const current = container.dataset.current.split(',');
+    
+    container.innerHTML = '';
+    for (let i = 1; i <= slots; i++) {
+        const val = current[i-1] || '60';
+        container.innerHTML += `
+            <div class="space-y-1">
+                <p class="text-[9px] font-black text-slate-400 uppercase">S${i}</p>
+                <input type="number" name="${shift}_duration_${i}" value="${val}" required min="15" max="300" 
+                       class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+        `;
+    }
+}
+
+// Initial Render
+document.addEventListener('DOMContentLoaded', () => {
+    renderDurationInputs('morning');
+    renderDurationInputs('afternoon');
+    renderDurationInputs('fresh');
+});
+</script>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Session Modal -->
+<div id="addSessionModal" class="fixed inset-0 z-[100] hidden overflow-y-auto custom-scrollbar">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="document.getElementById('addSessionModal').classList.add('hidden')"></div>
+    
+    <!-- Modal Container (Centering) -->
+    <div class="relative min-h-screen flex items-center justify-center p-4 md:p-10 pointer-events-none">
+        <div class="glass w-full max-w-xl rounded-[2.5rem] border border-white/20 shadow-2xl animate-in fade-in zoom-in duration-200 pointer-events-auto">
+            <div class="p-6 md:p-8">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Schedule New Session</h3>
+                    <button onclick="document.getElementById('addSessionModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <form method="POST" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_session">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2 col-span-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Course to Schedule</label>
+                            <select name="course" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                <option value="" disabled selected>Select a Course (Current Semester)</option>
+                                {% for course in courses %}
+                                    <option value="{{ course.id }}">{{ course.name }} ({{ course.code }}) - {{ course.level.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Day</label>
+                            <select name="day_of_week" id="modalDay" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for day_code, day_name in days %}
+                                    <option value="{{ day_code }}">{{ day_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Session Slot</label>
+                            <select name="session_number" id="modalSlot" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for slot in session_slots_range %}
+                                    <option value="{{ slot }}">Session {{ slot }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="space-y-2 col-span-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Classroom</label>
+                            <select name="classroom" id="modalClassroom" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for classroom in classrooms %}
+                                    <option value="{{ classroom.id }}">{{ classroom.name }} ({{ classroom.level.name }}) - {{ classroom.get_shift_display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="space-y-2 col-span-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Assigned Teacher</label>
+                            <select name="teacher" required class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                {% for teacher in teachers %}
+                                    <option value="{{ teacher.id }}">{{ teacher.first_name }} ({{ teacher.username }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl shadow-indigo-500/20 transition-all active:scale-[0.98]">
+                        Confirm Assignment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openAddSessionModal(day_code, slot, classroom_id, policy, course_id = null, teacher_id = null) {
+        if(day_code && slot) {
+            document.getElementById('modalDay').value = day_code;
+            document.getElementById('modalSlot').value = slot;
+            if(document.getElementById('modalClassroom')) {
+                document.getElementById('modalClassroom').value = classroom_id;
+            }
+            
+            // Pre-fill course and teacher if editing
+            const courseSelect = document.querySelector('select[name="course"]');
+            const teacherSelect = document.querySelector('select[name="teacher"]');
+            
+            if (courseSelect) {
+                courseSelect.value = course_id || "";
+            }
+            if (teacherSelect) {
+                teacherSelect.value = teacher_id || "";
+            }
+        }
+        
+        // Update title
+        const title = document.querySelector('#addSessionModal h3');
+        if (course_id) {
+            title.innerText = 'Edit Session Assignment';
+        } else if (policy === 'ONE_COURSE') {
+            title.innerText = 'Assign Course (Whole Shift)';
+        } else if (policy === 'TWO_COURSES') {
+            title.innerText = 'Assign Course (Shift Block)';
+        } else {
+            title.innerText = 'Schedule New Session';
+        }
+        
+        document.getElementById('addSessionModal').classList.remove('hidden');
+    }
+</script>
+
+<style>
+    /* Quick fix for z-index layering in grid */
+    .group:hover {
+        z-index: 10;
+    }
+    .group:hover > .absolute.inset-2 {
+        z-index: 20;
+    }
+
+    /* Custom scrollbar for modals */
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.2);
+        border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(99, 102, 241, 0.4);
+    }
+
+    /* Small screen adjustments */
+    @media (max-width: 640px) {
+        .glass {
+            border-radius: 1.5rem !important;
+        }
+        .p-8 {
+            padding: 1.5rem !important;
+        }
+    }
+</style>
+{% endblock %}

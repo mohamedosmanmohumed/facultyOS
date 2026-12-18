@@ -1,0 +1,106 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}My Exam Schedule | FacultyOS{% endblock %}
+{% block header_title %}Exam Schedule{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-20">
+    <form method="GET" class="glass p-4 rounded-2xl border border-white/20 flex items-center gap-3 w-fit">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Semester</label>
+        <select name="semester_id" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+            {% for sem in semesters %}
+                <option value="{{ sem.id }}" {% if selected_semester and sem.id == selected_semester.id %}selected{% endif %}>{{ sem.name }} - {{ sem.academic_year }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">View</button>
+    </form>
+
+    <!-- Header Section -->
+    <div class="glass p-8 md:p-12 rounded-[3rem] border border-white/20 shadow-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest border border-white/10 mb-4">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    Academic Calendar
+                </div>
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight mb-2">My Exam Schedule</h1>
+                <p class="text-slate-400 font-medium max-w-xl">
+                    View your upcoming examinations, venues, and timings for the {{ current_semester.name|default:"selected" }} semester.
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Active Semester</p>
+                    <p class="text-xl font-black text-indigo-400">{{ current_semester.name|default:"None" }}</p>
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-3xl text-indigo-400">event_available</span>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative blobs -->
+        <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Upcoming Exams Grid -->
+    <section class="space-y-6">
+        <div class="flex items-center justify-between px-4">
+            <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-indigo-600">upcoming</span>
+                Upcoming Examinations
+            </h3>
+            <span class="text-xs font-bold text-slate-400">{{ upcoming_exams|length }} Scheduled</span>
+        </div>
+
+        {% if upcoming_exams %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for exam in upcoming_exams %}
+            <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex justify-between items-start mb-6">
+                    <div class="flex flex-col items-center justify-center w-16 h-16 rounded-2xl {% if exam.exam_type == 'MID' %}bg-indigo-50 text-indigo-600{% else %}bg-emerald-50 text-emerald-600{% endif %} font-black shadow-inner">
+                        <span class="text-[9px] uppercase opacity-60">{{ exam.date|date:"M" }}</span>
+                        <span class="text-xl leading-none">{{ exam.date|date:"d" }}</span>
+                    </div>
+                    <span class="px-3 py-1 rounded-full {% if exam.exam_type == 'MID' %}bg-indigo-500/10 text-indigo-600 border-indigo-500/20{% else %}bg-emerald-500/10 text-emerald-600 border-emerald-500/20{% endif %} text-[9px] font-black uppercase tracking-widest border">
+                        {{ exam.get_exam_type_display }}
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{{ exam.course.code }}</p>
+                        <h4 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors leading-tight">
+                            {{ exam.course.name }}
+                        </h4>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                            <span class="material-symbols-outlined text-[18px]">schedule</span>
+                            <span class="text-xs font-bold">{{ exam.start_time|time:"H:i" }} - {{ exam.end_time|time:"H:i" }}</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                            <span class="material-symbols-outlined text-[18px]">meeting_room</span>
+                            <span class="text-xs font-bold">Hall: {{ exam.classroom.name }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass p-12 rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-4">
+            <div class="w-20 h-20 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                <span class="material-symbols-outlined text-4xl text-slate-300">event_busy</span>
+            </div>
+            <div>
+                <h4 class="text-xl font-black text-slate-400">No Upcoming Exams</h4>
+                <p class="text-slate-400 text-sm max-w-xs">Your exam schedule is not yet published for this semester.</p>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    </div>
+{% endblock %}

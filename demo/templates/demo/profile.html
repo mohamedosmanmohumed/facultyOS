@@ -1,0 +1,184 @@
+{% extends 'demo/base.html' %}
+{% load static %}
+
+{% block title %}My Profile | FacultyOS{% endblock %}
+{% block header_title %}User Profile{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <!-- Profile Header Card -->
+    <div class="glass rounded-[3rem] p-8 lg:p-12 border border-white/10 shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] -mr-32 -mt-32"></div>
+        <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/10 blur-[100px] -ml-32 -mb-32"></div>
+        
+        <div class="relative flex flex-col md:flex-row items-center gap-8">
+            <!-- Modern Image Upload -->
+            <div class="relative group">
+                <div id="image-preview-container" class="w-32 h-32 rounded-[2.5rem] bg-gradient-to-br from-primary to-indigo-600 text-white flex items-center justify-center text-5xl font-black shadow-2xl shadow-primary/30 border-4 border-white/20 overflow-hidden cursor-pointer transition-transform hover:scale-105 active:scale-95">
+                    {% if user.profile_picture %}
+                        <img id="image-preview" src="{{ user.profile_picture.url }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <span id="initial-placeholder">{{ user.username|first|upper }}</span>
+                        <img id="image-preview" src="" class="w-full h-full object-cover hidden">
+                    {% endif %}
+                </div>
+                <div onclick="document.getElementById('profile_picture_input').click()" class="absolute -bottom-2 -right-2 w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-xl flex items-center justify-center text-primary cursor-pointer border border-slate-100 dark:border-white/10 hover:bg-primary hover:text-white transition-all transform group-hover:rotate-12">
+                    <span class="material-symbols-outlined text-xl">photo_camera</span>
+                </div>
+            </div>
+            
+            <div class="flex-1 text-center md:text-left space-y-2">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+                            {{ user.get_full_name|default:user.username }}
+                        </h1>
+                        <div class="flex flex-wrap justify-center md:justify-start gap-3 mt-2">
+                            <span class="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-widest border border-primary/20">
+                                {{ user.role }}
+                            </span>
+                            <span class="px-4 py-1.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-xs font-black uppercase tracking-widest border border-slate-200 dark:border-white/10">
+                                Status: Active
+                            </span>
+                        </div>
+                    </div>
+                    
+                    {% if user.role == 'STUDENT' and user.is_profile_complete %}
+                    <a href="{% url 'student_id_card' %}" class="px-6 py-3 bg-white dark:bg-slate-800 text-primary dark:text-white rounded-2xl font-black text-sm shadow-xl shadow-primary/10 hover:shadow-primary/30 hover:-translate-y-1 transition-all flex items-center justify-center gap-2 border border-primary/20">
+                        <span class="material-symbols-outlined">badge</span>
+                        View Digital ID Card
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user.role == 'STUDENT' and not user.is_profile_complete %}
+    <!-- Profile Completion Warning -->
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-[2.5rem] p-8 flex flex-col md:flex-row items-center gap-6">
+        <div class="w-16 h-16 rounded-[1.5rem] bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <span class="material-symbols-outlined text-3xl">info</span>
+        </div>
+        <div class="flex-1 text-center md:text-left">
+            <h3 class="text-xl font-black text-amber-600 tracking-tight">Profile Incomplete</h3>
+            <p class="text-amber-600/70 font-medium">Please upload a photo, provide your phone number, and verify your email to unlock your **Digital Student ID Card**.</p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2 max-w-xs">
+            {% for field in user.missing_profile_fields %}
+            <span class="px-3 py-1 bg-white dark:bg-slate-900 rounded-lg text-[10px] font-black uppercase text-amber-600 border border-amber-500/20">{{ field }}</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Edit Profile Form -->
+    <div class="glass rounded-[3rem] border border-white/10 shadow-2xl overflow-hidden p-8 lg:p-12">
+        <div class="flex items-center gap-4 mb-10">
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined">manage_accounts</span>
+            </div>
+            <div>
+                <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Account Settings</h2>
+                <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Keep your account details up to date.</p>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="space-y-8">
+            {% csrf_token %}
+            <input type="file" id="profile_picture_input" name="profile_picture" accept="image/*" class="hidden" onchange="previewImage(this)">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {% if user.role != 'STUDENT' %}
+                <!-- First Name -->
+                <div class="space-y-2">
+                    <label for="first_name" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">First Name</label>
+                    <input type="text" id="first_name" name="first_name" value="{{ user.first_name }}"
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all hover:border-primary/50">
+                </div>
+                <!-- Last Name -->
+                <div class="space-y-2">
+                    <label for="last_name" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">Last Name</label>
+                    <input type="text" id="last_name" name="last_name" value="{{ user.last_name }}"
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all hover:border-primary/50">
+                </div>
+                {% else %}
+                <!-- Full Name (Read Only) -->
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">Full Name (Read Only)</label>
+                    <div class="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-[2rem] text-slate-500 dark:text-slate-500 font-bold">
+                        {{ user.get_full_name|default:user.username }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Username -->
+                <div class="space-y-2">
+                    <label for="username" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">Username</label>
+                    <input type="text" id="username" name="username" value="{{ user.username }}" required
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all hover:border-primary/50">
+                </div>
+
+                <!-- Email -->
+                <div class="space-y-2 relative">
+                    <div class="flex justify-between items-center ml-4">
+                        <label for="email" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Email Address</label>
+                        {% if user.email %}
+                            {% if user.email_verified %}
+                                <span class="bg-emerald-500/10 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">verified</span> Verified</span>
+                            {% else %}
+                                <a href="{% url 'verify_email' %}" class="bg-amber-500/10 text-amber-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-amber-500/20 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[12px]">warning</span> Unverified - Click to Verify</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <input type="email" id="email" name="email" value="{{ user.email }}" required
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all {% if not user.email_verified and user.email %}border-amber-300 dark:border-amber-500/30{% else %}hover:border-primary/50{% endif %}">
+                </div>
+
+                <!-- Phone -->
+                <div class="space-y-2">
+                    <label for="phone" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">Phone Number</label>
+                    <input type="text" id="phone" name="phone" value="{{ user.phone|default:'' }}"
+                        placeholder="+1-234-567-890"
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all hover:border-primary/50">
+                </div>
+
+                <!-- Gender -->
+                <div class="space-y-2">
+                    <label for="gender" class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-4">Gender</label>
+                    <select id="gender" name="gender" 
+                        class="w-full px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] text-slate-900 dark:text-white font-bold outline-none ring-primary/20 focus:ring-4 transition-all hover:border-primary/50 appearance-none">
+                        <option value="">Select Gender</option>
+                        <option value="M" {% if user.gender == 'M' %}selected{% endif %}>Male</option>
+                        <option value="F" {% if user.gender == 'F' %}selected{% endif %}>Female</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-6 flex justify-end">
+                <button type="submit" 
+                    class="px-10 py-4 bg-primary hover:bg-indigo-700 text-white rounded-[2rem] font-black transition-all shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 flex items-center gap-3">
+                    <span class="material-symbols-outlined">save</span>
+                    Update Profile
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('image-preview');
+                const placeholder = document.getElementById('initial-placeholder');
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                if (placeholder) placeholder.classList.add('hidden');
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+{% endblock %}

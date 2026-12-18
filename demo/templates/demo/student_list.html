@@ -1,0 +1,146 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Student List | FacultyOS{% endblock %}
+{% block header_title %}Registered Students{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+            <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Student Directory</h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">
+                Showing <span class="font-bold text-primary">{{ students.count }}</span> of <span class="font-bold">{{ total_students_count }}</span> enrolled students.
+            </p>
+        </div>
+        <div class="flex gap-3">
+            <a href="{% url 'register_student' %}" class="bg-primary text-white px-6 py-3 rounded-2xl font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+                <span class="material-symbols-outlined">person_add</span>
+                New Student
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters Bar -->
+    <div class="glass p-6 rounded-[2rem] border shadow-xl">
+        <form method="GET" action="{% url 'student_list' %}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+            <!-- Search -->
+            <div class="lg:col-span-2 space-y-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Search Students</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-3 text-slate-400 text-[20px]">search</span>
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Name or Student ID..." 
+                        class="block w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                </div>
+            </div>
+
+            <!-- Department -->
+            <div class="space-y-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Department</label>
+                <select name="department" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if selected_dept == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Level -->
+            <div class="space-y-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Academic Level</label>
+                <select name="level" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    <option value="">All Levels</option>
+                    {% for level in levels %}
+                    <option value="{{ level.id }}" {% if selected_level == level.id|stringformat:"s" %}selected{% endif %}>{{ level.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Shift -->
+            <div class="space-y-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Shift</label>
+                <select name="shift" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all">
+                    <option value="">All Shifts</option>
+                    {% for s_val, s_label in shifts %}
+                    <option value="{{ s_val }}" {% if selected_shift == s_val %}selected{% endif %}>{{ s_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 bg-slate-900 dark:bg-white dark:text-slate-900 text-white py-3 rounded-xl font-bold hover:scale-105 transition-all flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[20px]">filter_list</span>
+                </button>
+                <a href="{% url 'student_list' %}" class="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 py-3 rounded-xl font-bold hover:scale-105 transition-all flex items-center justify-center" title="Clear Filters">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="glass rounded-[2rem] border shadow-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800">
+                        <th class="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Student Information</th>
+                        <th class="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Department</th>
+                        <th class="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Class & Level</th>
+                        <th class="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Shift</th>
+                        <th class="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for student in students %}
+                    <tr class="hover:bg-indigo-50/10 dark:hover:bg-indigo-500/5 transition-colors">
+                        <td class="px-6 py-5">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 bg-indigo-500/10 text-indigo-600 rounded-full flex items-center justify-center font-bold">
+                                    {{ student.user.first_name|first|default:student.user.username|first|upper }}
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-900 dark:text-white">{{ student.user.first_name }}</p>
+                                    <p class="text-xs text-slate-500 font-mono">{{ student.student_id }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold rounded-lg uppercase">
+                                {{ student.department.code }}
+                            </span>
+                            <p class="text-xs text-slate-500 mt-1">{{ student.department.name }}</p>
+                        </td>
+                        <td class="px-6 py-5">
+                            <p class="font-bold text-sm text-slate-700 dark:text-slate-200">{{ student.classroom.name }}</p>
+                            <p class="text-xs text-slate-400">{{ student.classroom.level.name }}</p>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                {{ student.classroom.get_shift_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-5">
+                            <div class="flex justify-center">
+                                {% if student.user.must_change_password %}
+                                <span class="px-2 py-1 bg-amber-500/10 text-amber-600 text-[9px] font-black uppercase tracking-tighter rounded">Pending Activation</span>
+                                {% else %}
+                                <span class="px-2 py-1 bg-emerald-500/10 text-emerald-600 text-[9px] font-black uppercase tracking-tighter rounded">Active</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-16 text-center text-slate-500">
+                            <p>No students registered in the system yet.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

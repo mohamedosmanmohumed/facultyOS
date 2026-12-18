@@ -1,0 +1,121 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Course Curriculum | {{ course.name }}{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="glass rounded-[1.5rem] md:rounded-[2rem] p-6 md:p-8 border border-white/20 mb-6 md:mb-8 relative overflow-hidden group">
+        <!-- Background Accent -->
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all duration-700"></div>
+        <div class="absolute -left-20 -bottom-20 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl group-hover:bg-indigo-500/10 transition-all duration-700"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+            <div class="flex-1">
+                <div class="flex items-center gap-3 mb-3 md:mb-4">
+                    <span class="px-3 py-1 bg-primary text-white text-[10px] font-black uppercase tracking-widest rounded-full">{{ course.code }}</span>
+                    <span class="text-slate-400 font-bold text-xs md:text-sm">{{ course.department.name }}</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 dark:text-white tracking-tight leading-tight mb-2">
+                    {{ course.name }}
+                </h1>
+                <p class="text-sm md:text-base text-slate-500 dark:text-slate-400 font-medium max-w-2xl leading-relaxed">
+                    {{ outline.description|default:"Curriculum details are currently being finalized by the instructor." }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        <!-- Main Curriculum -->
+        <div class="lg:col-span-2 space-y-6 md:space-y-8">
+            <!-- Learning Objectives -->
+            <section class="glass rounded-2xl md:rounded-3xl p-6 md:p-8 border border-white/20">
+                <div class="flex items-center gap-3 mb-5 md:mb-6">
+                    <div class="w-10 h-10 bg-emerald-500/10 text-emerald-500 rounded-xl flex items-center justify-center">
+                        <span class="material-symbols-outlined">target</span>
+                    </div>
+                    <h2 class="text-xl md:text-2xl font-black text-slate-800 dark:text-white tracking-tight">Learning Objectives</h2>
+                </div>
+                <div class="prose prose-sm md:prose-base prose-slate dark:prose-invert max-w-none text-slate-600 dark:text-slate-400 font-medium whitespace-pre-wrap leading-relaxed">{{ outline.objectives|default:"The course objectives focus on core competencies and practical application of course concepts." }}</div>
+            </section>
+
+            <!-- Documents List -->
+            <section class="space-y-4 md:space-y-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">Learning Materials</h2>
+                    <span class="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest">{{ documents.count }} Files</span>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% for doc in documents %}
+                    <a href="{{ doc.file.url }}" target="_blank" class="glass rounded-2xl md:rounded-[2rem] p-5 md:p-6 border border-white/20 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all group flex items-center gap-4 md:gap-5">
+                        <div class="w-12 h-12 md:w-14 md:h-14 flex-shrink-0 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl md:rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm">
+                            <span class="material-symbols-outlined text-2xl md:text-3xl">download</span>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-black text-slate-800 dark:text-white truncate text-sm md:text-base" title="{{ doc.title }}">{{ doc.title }}</p>
+                            <p class="text-[9px] md:text-[10px] text-indigo-500 font-black uppercase tracking-widest">Download Attachment</p>
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="col-span-full py-12 md:py-20 text-center glass rounded-2xl md:rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                        <div class="w-16 h-16 md:w-24 md:h-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 md:mb-6">
+                            <span class="material-symbols-outlined text-4xl md:text-5xl text-slate-200">folder_open</span>
+                        </div>
+                        <h3 class="text-lg md:text-xl font-black text-slate-800 dark:text-white mb-2">No documents available</h3>
+                        <p class="text-xs md:text-sm text-slate-400 font-medium max-w-xs mx-auto px-4">Curriculum materials will appear here once prepared by the instructor.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- Sidebar Info -->
+        <div class="space-y-4 md:space-y-6">
+            <!-- Materials -->
+            <div class="glass rounded-2xl md:rounded-3xl p-5 md:p-6 border border-white/20">
+                <h3 class="text-sm font-black text-slate-800 dark:text-white tracking-tight mb-4 uppercase">Reference Materials</h3>
+                <div class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl md:rounded-2xl text-xs md:text-sm text-slate-600 dark:text-slate-400 font-medium italic whitespace-pre-wrap border border-slate-100 dark:border-slate-800 leading-relaxed">
+                    {{ outline.materials|default:"All necessary materials will be provided via the course portal." }}
+                </div>
+            </div>
+
+            <!-- Instructor Info -->
+            <div class="glass rounded-2xl md:rounded-3xl p-5 md:p-6 border border-white/20 overflow-hidden relative">
+                <div class="absolute inset-0 bg-primary/5 -skew-y-6 translate-y-20"></div>
+                <div class="relative z-10">
+                    <h3 class="text-sm font-black text-slate-800 dark:text-white tracking-tight mb-4 uppercase">Course Lead</h3>
+                    <div class="flex items-center gap-3 md:gap-4">
+                        {% if course.daily_sessions.first.teacher.profile_picture %}
+                        <img src="{{ course.daily_sessions.first.teacher.profile_picture.url }}" class="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl object-cover">
+                        {% else %}
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-primary/20 text-primary rounded-lg md:rounded-xl flex items-center justify-center font-black text-sm md:text-base">
+                            {{ course.daily_sessions.first.teacher.username|slice:":1"|upper }}
+                        </div>
+                        {% endif %}
+                        <div>
+                            <p class="font-bold text-slate-800 dark:text-white text-sm md:text-base">{{ course.daily_sessions.first.teacher.get_full_name|default:course.daily_sessions.first.teacher.username }}</p>
+                            <p class="text-[10px] md:text-xs text-slate-500 font-bold">Academic Instructor</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if is_dean %}
+            <div class="glass rounded-2xl md:rounded-3xl p-5 md:p-6 border border-amber-500/20 bg-amber-500/5">
+                <div class="flex items-center gap-2 text-amber-600 mb-2">
+                    <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                    <span class="text-[10px] font-black uppercase tracking-widest">Dean Oversight</span>
+                </div>
+                <p class="text-[10px] md:text-[11px] text-amber-700/70 font-bold leading-relaxed">
+                    As Dean, you are viewing the live curriculum status and learning materials.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

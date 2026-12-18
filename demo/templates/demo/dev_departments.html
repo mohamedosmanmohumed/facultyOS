@@ -1,0 +1,69 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Department Management | FacultyOS{% endblock %}
+{% block header_title %}Departments{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Academic Departments</h2>
+            <p class="text-slate-500 dark:text-slate-400">Define and manage faculty branches and their codes.</p>
+        </div>
+        <button onclick="document.getElementById('add-dept-modal').classList.remove('hidden')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none flex items-center gap-2 hover:bg-indigo-700 transition-all">
+            <span class="material-symbols-outlined">add_business</span>
+            Add Department
+        </button>
+    </div>
+
+    <!-- Add Dept Modal -->
+    <div id="add-dept-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="this.parentElement.classList.add('hidden')"></div>
+        <div class="glass w-full max-w-md p-8 rounded-[2rem] border shadow-2xl relative z-10">
+            <h3 class="text-xl font-bold mb-6">Register New Department</h3>
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Department Name</label>
+                    <input type="text" name="name" required placeholder="e.g. Computer Science" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Department Code</label>
+                    <input type="text" name="code" required placeholder="e.g. CS" class="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="this.closest('#add-dept-modal').classList.add('hidden')" class="flex-1 px-4 py-3 rounded-xl font-bold border hover:bg-slate-50 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-500/30 hover:opacity-90 transition-all">Add Department</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dept Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for dept in departments %}
+        <div class="glass p-6 rounded-[2rem] border border-white/20 shadow-xl group hover:border-indigo-500/50 transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-indigo-500/10 text-indigo-500 rounded-xl flex items-center justify-center font-black text-lg">
+                    {{ dept.code }}
+                </div>
+                <button class="text-slate-400 hover:text-slate-600">
+                    <span class="material-symbols-outlined">more_vert</span>
+                </button>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ dept.name }}</h3>
+            <p class="text-xs text-slate-500 mt-1 uppercase tracking-widest font-bold">Code: {{ dept.code }}</p>
+            
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-lg">Active</span>
+                <span class="text-xs text-slate-400">{{ dept.student_count|default:0 }} Students</span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-12 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[2rem] border border-dashed">
+            <p class="text-slate-500">No departments registered yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
